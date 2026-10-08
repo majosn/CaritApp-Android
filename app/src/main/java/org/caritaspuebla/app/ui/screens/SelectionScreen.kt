@@ -1,4 +1,5 @@
 package org.caritaspuebla.app.ui.screens
+import androidx.compose.foundation.clickable
 import org.caritaspuebla.app.ui.components.SelectionButton
 import org.caritaspuebla.app.ui.theme.CaritappTheme
 import org.caritaspuebla.app.R
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.caritaspuebla.app.ui.components.CallButton
 
 
 data class SelectionOption(
@@ -69,10 +72,25 @@ fun SelectionScreen(options: List<SelectionOption>) {
                 )
             }
         }
-        BackButton(modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(vertical = 100.dp)
-        )
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+        ){
+            BackButton(modifier = Modifier
+                .padding(vertical = 100.dp, horizontal = 10.dp),
+                onClick = {
+                    //Navegation
+                }
+            )
+
+            CallButton(modifier = Modifier
+                .padding(vertical = 100.dp),
+                onClick = {
+                    //Navegation
+                }
+            )
+        }
     }
 
 }
