@@ -1,0 +1,734 @@
+
+package org.caritaspuebla.app.navigation
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+
+import org.caritaspuebla.app.R
+import org.caritaspuebla.app.ui.screens.*
+
+// -----------------------------------------------------
+// 1. RUTAS DE LA APLICACIÓN
+// -----------------------------------------------------
+
+private object Routes {
+
+    const val WELCOME = "welcome"
+    const val INITIAL_SELECTION = "seleccion_inicial"
+
+    const val HELP_CATEGORIES = "categorias_ayuda"
+    const val HEALTH_CATEGORIES = "categorias_salud"
+    const val FOOD_CATEGORIES = "categorias_alimento"
+
+    const val MEDICAL_SERVICES = "servicios_medicos"
+
+    const val COLLABORATION = "formulario_colaboracion"
+    const val PANTRY_FORM = "formulario_despensa"
+
+    const val LOCATION = "ubicaciones/{serviceId}"
+    const val APPOINTMENT = "agendar/{serviceId}"
+
+    fun location(serviceId: String): String {
+        return "ubicaciones/$serviceId"
+    }
+
+    fun appointment(serviceId: String): String {
+        return "agendar/$serviceId"
+    }
+}
+
+// -----------------------------------------------------
+// 2. IDENTIFICADORES DE LOS BOTONES
+// -----------------------------------------------------
+
+private object Choice {
+
+    const val COLLABORATE = "collaborate"
+    const val RECEIVE_HELP = "receive_help"
+
+    const val HEALTH = "health"
+    const val FOOD = "food"
+    const val COMMUNITY = "community"
+
+    const val EMOTIONAL = "emotional"
+    const val PHYSICAL = "physical"
+    const val SPIRITUAL = "spiritual"
+
+    const val PANTRY = "pantry"
+    const val DINING = "dining"
+    const val HOT_MEALS = "hot_meals"
+}
+
+// -----------------------------------------------------
+// 3. IDENTIFICADORES DE SERVICIOS
+// -----------------------------------------------------
+
+private object ServiceId {
+
+    const val PANTRY = "pantry"
+    const val DINING = "dining"
+    const val HOT_MEALS = "hot_meals"
+
+    const val COMMUNITY = "community"
+    const val EMOTIONAL = "emotional"
+    const val SPIRITUAL = "spiritual"
+
+    const val CONSULTATIONS = "consultations"
+    const val SPECIALISTS = "specialists"
+    const val REHABILITATION = "rehabilitation"
+    const val STUDIES = "studies"
+}
+
+// -----------------------------------------------------
+// 4. CONFIGURACIÓN DE SERVICIOS
+// -----------------------------------------------------
+
+private data class ServiceConfig(
+    val title: String,
+    val color: Color,
+    val requestButton: String? = null
+)
+
+private fun configFor(serviceId: String): ServiceConfig {
+
+    return when (serviceId) {
+
+        ServiceId.PANTRY -> ServiceConfig(
+            "Despensas",
+            Color(0xFFFFCC00),
+            "Solicitar"
+        )
+
+        ServiceId.DINING -> ServiceConfig(
+            "Comedor Palafox",
+            Color(0xFF2FC653)
+        )
+
+        ServiceId.HOT_MEALS -> ServiceConfig(
+            "Comidas calientes",
+            Color(0xFFFF315B)
+        )
+
+        ServiceId.COMMUNITY -> ServiceConfig(
+            "Comunidad y apoyo",
+            Color(0xFF00C1CC)
+        )
+
+        ServiceId.EMOTIONAL -> ServiceConfig(
+            "Emocional",
+            Color(0xFF00C1CC)
+        )
+
+        ServiceId.SPIRITUAL -> ServiceConfig(
+            "Espiritual",
+            Color(0xFFD22BDC)
+        )
+
+        ServiceId.CONSULTATIONS -> ServiceConfig(
+            "Consultas",
+            Color(0xFFFFCC00),
+            "Agendar"
+        )
+
+        ServiceId.SPECIALISTS -> ServiceConfig(
+            "Especialistas",
+            Color(0xFF2FC653),
+            "Agendar"
+        )
+
+        ServiceId.REHABILITATION -> ServiceConfig(
+            "Rehabilitación",
+            Color(0xFF00C1CC),
+            "Agendar"
+        )
+
+        ServiceId.STUDIES -> ServiceConfig(
+            "Estudios",
+            Color(0xFF6154F5),
+            "Agendar"
+        )
+
+        else -> ServiceConfig(
+            "Servicio",
+            Color(0xFF384EA2)
+        )
+    }
+}
+
+// Convierte el enum del menú médico
+// en un ID que podemos utilizar en la navegación.
+
+private fun medicalServiceId(
+    service: MedicalService
+): String {
+
+    return when (service) {
+
+        MedicalService.CONSULTAS ->
+            ServiceId.CONSULTATIONS
+
+        MedicalService.ESPECIALISTAS ->
+            ServiceId.SPECIALISTS
+
+        MedicalService.REHABILITACION ->
+            ServiceId.REHABILITATION
+
+        MedicalService.ESTUDIOS ->
+            ServiceId.STUDIES
+    }
+}
+
+// -----------------------------------------------------
+// 5. FUNCIONES AUXILIARES
+// -----------------------------------------------------
+
+private fun openDialer(context: Context) {
+
+    // FUTURO:
+    // Obtener el teléfono oficial desde la base de datos.
+
+    try {
+        context.startActivity(
+            Intent(Intent.ACTION_DIAL)
+        )
+    } catch (_: ActivityNotFoundException) {
+
+        Toast.makeText(
+            context,
+            "No se encontró una aplicación de teléfono",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+}
+
+private fun showSubmissionPending(context: Context) {
+
+    // FUTURO:
+    // Consultar el destinatario de WhatsApp.
+    // Construir el mensaje según el tipo de solicitud.
+    // Abrir WhatsApp con el mensaje preparado.
+
+    Toast.makeText(
+        context,
+        "Formulario válido. El envío por WhatsApp aún no está configurado.",
+        Toast.LENGTH_LONG
+    ).show()
+}
+
+// -----------------------------------------------------
+// 6. NAVEGACIÓN PRINCIPAL
+// -----------------------------------------------------
+
+@Composable
+fun AppNavigation() {
+
+    val navController = rememberNavController()
+    val context = LocalContext.current
+
+    // Estado compartido del sonido orientativo
+    var soundEnabled by rememberSaveable {
+        mutableStateOf(true)
+    }
+
+    val onSoundChange: (Boolean) -> Unit = {
+        soundEnabled = it
+    }
+
+    val onCall: () -> Unit = {
+        openDialer(context)
+    }
+
+    val onBack: () -> Unit = {
+        navController.popBackStack()
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.WELCOME
+    ) {
+
+        // ---------------------------------------------
+        // PANTALLA DE BIENVENIDA
+        // ---------------------------------------------
+
+        composable(Routes.WELCOME) {
+
+            WelcomeScreen(
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+                onStart = {
+                    navController.navigate(
+                        Routes.INITIAL_SELECTION
+                    )
+                }
+            )
+        }
+
+        // ---------------------------------------------
+        // SELECCIÓN INICIAL
+        // ---------------------------------------------
+
+        composable(Routes.INITIAL_SELECTION) {
+
+            SelectionScreen(
+                options = listOf(
+
+                    SelectionOption(
+                        text = "Quiero colaborar",
+                        icon = R.drawable.moneyicon,
+                        color = Color(0xFF1593F5),
+                        id = Choice.COLLABORATE
+                    ),
+
+                    SelectionOption(
+                        text = "Recibir ayuda",
+                        icon = R.drawable.moneyicon,
+                        color = Color(0xFFFF315B),
+                        id = Choice.RECEIVE_HELP
+                    )
+                ),
+
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+
+                onOptionClick = { option ->
+
+                    when (option.id) {
+
+                        Choice.COLLABORATE -> {
+                            navController.navigate(
+                                Routes.COLLABORATION
+                            )
+                        }
+
+                        Choice.RECEIVE_HELP -> {
+                            navController.navigate(
+                                Routes.HELP_CATEGORIES
+                            )
+                        }
+                    }
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // CATEGORÍAS GENERALES DE AYUDA
+        // ---------------------------------------------
+
+        composable(Routes.HELP_CATEGORIES) {
+
+            SelectionScreen(
+                options = listOf(
+
+                    SelectionOption(
+                        text = "Salud",
+                        icon = android.R.drawable.ic_menu_info_details,
+                        color = Color(0xFFFF315B),
+                        id = Choice.HEALTH
+                    ),
+
+                    SelectionOption(
+                        text = "Alimento",
+                        icon = android.R.drawable.ic_menu_crop,
+                        color = Color(0xFFFF891F),
+                        id = Choice.FOOD
+                    ),
+
+                    SelectionOption(
+                        text = "Comunidad y apoyo",
+                        icon = android.R.drawable.ic_menu_myplaces,
+                        color = Color(0xFF00C1CC),
+                        id = Choice.COMMUNITY
+                    )
+                ),
+
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+
+                onOptionClick = { option ->
+
+                    when (option.id) {
+
+                        Choice.HEALTH -> {
+                            navController.navigate(
+                                Routes.HEALTH_CATEGORIES
+                            )
+                        }
+
+                        Choice.FOOD -> {
+                            navController.navigate(
+                                Routes.FOOD_CATEGORIES
+                            )
+                        }
+
+                        Choice.COMMUNITY -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.COMMUNITY
+                                )
+                            )
+                        }
+                    }
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // CATEGORÍAS DE SALUD
+        // ---------------------------------------------
+
+        composable(Routes.HEALTH_CATEGORIES) {
+
+            SelectionScreen(
+                options = listOf(
+
+                    SelectionOption(
+                        text = "Emocional",
+                        icon = android.R.drawable.ic_menu_info_details,
+                        color = Color(0xFF00C1CC),
+                        id = Choice.EMOTIONAL
+                    ),
+
+                    SelectionOption(
+                        text = "Física",
+                        icon = android.R.drawable.ic_menu_compass,
+                        color = Color(0xFF6154F5),
+                        id = Choice.PHYSICAL
+                    ),
+
+                    SelectionOption(
+                        text = "Espiritual",
+                        icon = android.R.drawable.ic_menu_myplaces,
+                        color = Color(0xFFD22BDC),
+                        id = Choice.SPIRITUAL
+                    )
+                ),
+
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+
+                onOptionClick = { option ->
+
+                    when (option.id) {
+
+                        Choice.EMOTIONAL -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.EMOTIONAL
+                                )
+                            )
+                        }
+
+                        Choice.PHYSICAL -> {
+                            navController.navigate(
+                                Routes.MEDICAL_SERVICES
+                            )
+                        }
+
+                        Choice.SPIRITUAL -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.SPIRITUAL
+                                )
+                            )
+                        }
+                    }
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // CATEGORÍAS DE ALIMENTO
+        // ---------------------------------------------
+
+        composable(Routes.FOOD_CATEGORIES) {
+
+            SelectionScreen(
+                options = listOf(
+
+                    SelectionOption(
+                        text = "Despensas",
+                        icon = android.R.drawable.ic_menu_agenda,
+                        color = Color(0xFFFFCC00),
+                        id = Choice.PANTRY
+                    ),
+
+                    SelectionOption(
+                        text = "Comedor Palafox",
+                        icon = android.R.drawable.ic_menu_myplaces,
+                        color = Color(0xFF2FC653),
+                        id = Choice.DINING
+                    ),
+
+                    SelectionOption(
+                        text = "Comidas calientes",
+                        icon = android.R.drawable.ic_menu_crop,
+                        color = Color(0xFFFF315B),
+                        id = Choice.HOT_MEALS
+                    )
+                ),
+
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+
+                onOptionClick = { option ->
+
+                    when (option.id) {
+
+                        Choice.PANTRY -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.PANTRY
+                                )
+                            )
+                        }
+
+                        Choice.DINING -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.DINING
+                                )
+                            )
+                        }
+
+                        Choice.HOT_MEALS -> {
+                            navController.navigate(
+                                Routes.location(
+                                    ServiceId.HOT_MEALS
+                                )
+                            )
+                        }
+                    }
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // MENÚ DE LOS CUATRO SERVICIOS MÉDICOS
+        // ---------------------------------------------
+
+        composable(Routes.MEDICAL_SERVICES) {
+
+            MedicalServicesScreen(
+                soundEnabled = soundEnabled,
+                onSoundChange = onSoundChange,
+
+                onServiceClick = { service ->
+
+                    val serviceId = medicalServiceId(service)
+
+                    navController.navigate(
+                        Routes.location(serviceId)
+                    )
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // UBICACIONES DE CADA SERVICIO
+        // ---------------------------------------------
+
+        composable(
+            route = Routes.LOCATION,
+            arguments = listOf(
+                navArgument("serviceId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+
+            val serviceId = entry.arguments
+                ?.getString("serviceId")
+                .orEmpty()
+
+            val service = configFor(serviceId)
+
+            // El botón inferior depende del servicio.
+            val onRequest: (() -> Unit)? = when (serviceId) {
+
+                ServiceId.PANTRY -> ({
+                    navController.navigate(
+                        Routes.PANTRY_FORM
+                    )
+                })
+
+                ServiceId.CONSULTATIONS,
+                ServiceId.SPECIALISTS,
+                ServiceId.REHABILITATION,
+                ServiceId.STUDIES -> ({
+
+                    navController.navigate(
+                        Routes.appointment(serviceId)
+                    )
+                })
+
+                else -> null
+            }
+
+            LocationScreen(
+                options = LocationOption(
+                    text = service.title,
+                    color = service.color
+                ),
+
+                // FUTURO:
+                // Consultar las ubicaciones en la BD
+                // utilizando serviceId.
+                ubicaciones = emptyList(),
+
+                requestActionLabel = service.requestButton,
+                onRequest = onRequest,
+
+                onNearMe = {
+                    Toast.makeText(
+                        context,
+                        "Búsqueda por ubicación pendiente",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+
+                onOtherLocation = {
+                    Toast.makeText(
+                        context,
+                        "Selección de ubicación pendiente",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+
+                onBack = onBack,
+                onCall = onCall
+            )
+        }
+
+        // ---------------------------------------------
+        // FORMULARIO DE COLABORACIONES
+        // ---------------------------------------------
+
+        composable(Routes.COLLABORATION) {
+
+            CollaborationScreen(
+                onBack = onBack,
+                onCall = onCall,
+
+                onSubmit = { request ->
+
+                    // FUTURO:
+                    // RequestRepository
+                    // Obtener teléfono de colaboraciones.
+                    // Generar mensaje personalizado:
+                    // "Quiero colaborar con Cáritas..."
+                    //
+                    // Datos disponibles:
+                    // request.concept
+                    // request.quantity
+
+                    showSubmissionPending(context)
+                }
+            )
+        }
+
+        // ---------------------------------------------
+        // FORMULARIO DE DESPENSAS
+        // ---------------------------------------------
+
+        composable(Routes.PANTRY_FORM) {
+
+            PantryFormScreen(
+                onBack = onBack,
+                onCall = onCall,
+
+                onSubmit = { request ->
+
+                    // FUTURO:
+                    // RequestRepository
+                    // Obtener teléfono para despensas.
+                    // Generar mensaje personalizado.
+                    //
+                    // Datos disponibles:
+                    // request.fullName
+                    // request.phone
+                    // request.familyMembers
+                    // request.heightsAndWeights
+
+                    showSubmissionPending(context)
+                }
+            )
+        }
+
+        // ---------------------------------------------
+        // FORMULARIO DE CITAS
+        // ---------------------------------------------
+
+        composable(
+            route = Routes.APPOINTMENT,
+            arguments = listOf(
+                navArgument("serviceId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { entry ->
+
+            val serviceId = entry.arguments
+                ?.getString("serviceId")
+                .orEmpty()
+
+            val serviceName = configFor(serviceId).title
+
+            AppointmentScreen(
+                service = serviceName,
+
+                onBack = onBack,
+                onCall = onCall,
+
+                onSubmit = { request ->
+
+                    // FUTURO:
+                    // Obtener el teléfono correspondiente
+                    // a este tipo de servicio desde la BD.
+                    //
+                    // Generar mensaje de cita:
+                    // Servicio: request.service
+                    // Nombre: request.fullName
+                    // CURP: request.curp
+                    // Edad: request.age
+                    // Teléfono: request.phone
+                    //
+                    // Después abrir WhatsApp.
+
+                    showSubmissionPending(context)
+                }
+            )
+        }
+    }
+}
