@@ -73,9 +73,13 @@ fun UbicacionItem(ubicacion: Ubicacion, onLocationClick: (Ubicacion) -> Unit) {
         Spacer(modifier = Modifier.height(8.dp))
 
         // Horario y Teléfono abajo
-        Text(text = ubicacion.horario, fontSize = 13.sp, color = Color.Gray)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(text = "Teléfono: ${ubicacion.telefono}", fontSize = 13.sp, color = Color.Gray)
+        if (ubicacion.horario.isNotBlank()) {
+            Text(text = ubicacion.horario, fontSize = 13.sp, color = Color.Gray)
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+        if (ubicacion.telefono.isNotBlank()) {
+            Text(text = "Teléfono: ${ubicacion.telefono}", fontSize = 13.sp, color = Color.Gray)
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
         // Línea divisora gris del final

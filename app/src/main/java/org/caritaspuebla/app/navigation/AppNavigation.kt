@@ -23,6 +23,10 @@ import androidx.navigation.navArgument
 import org.caritaspuebla.app.R
 import org.caritaspuebla.app.ui.screens.*
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.caritaspuebla.app.ui.viewmodel.ParroquiasViewModel
+
 // -----------------------------------------------------
 // 1. RUTAS DE LA APLICACIÓN
 // -----------------------------------------------------
@@ -573,6 +577,11 @@ fun AppNavigation() {
                 .orEmpty()
 
             val service = configFor(serviceId)
+            val parroquiasVm: ParroquiasViewModel = viewModel()
+
+            LaunchedEffect(serviceId) {
+                parroquiasVm.cargar(serviceId)
+            }
 
             // El botón inferior depende del servicio.
             val onRequest: (() -> Unit)? = when (serviceId) {
@@ -602,10 +611,9 @@ fun AppNavigation() {
                     color = service.color
                 ),
 
-                // FUTURO:
-                // Consultar las ubicaciones en la BD
-                // utilizando serviceId.
-                ubicaciones = emptyList(),
+                ubicaciones = parroquiasVm.ubicaciones,
+                cargando = parroquiasVm.cargando,
+                error = parroquiasVm.error,
 
                 requestActionLabel = service.requestButton,
                 onRequest = onRequest,

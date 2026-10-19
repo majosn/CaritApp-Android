@@ -23,7 +23,7 @@ import org.caritaspuebla.app.ui.components.ListaUbicacionesScreen
 import org.caritaspuebla.app.ui.components.OtherLocation
 import org.caritaspuebla.app.ui.components.Ubicacion
 import org.caritaspuebla.app.ui.theme.CaritappTheme
-
+import androidx.compose.material3.CircularProgressIndicator
 data class LocationOption(
     val text: String,
     val color: Color
@@ -39,6 +39,8 @@ fun LocationScreen(
     onOtherLocation: () -> Unit,
     requestActionLabel: String? = null,
     onRequest: (() -> Unit)? = null,
+    cargando: Boolean = false,
+    error: String? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -104,30 +106,21 @@ fun LocationScreen(
                 .fillMaxWidth()
         ) {
 
-            if (ubicaciones.isEmpty()) {
-
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    shadowElevation = 2.dp
+            when {
+                cargando -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-
-                    Text(
-                        text = "Las ubicaciones aparecerán aquí cuando se conecte la base de datos de Cáritas.",
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(22.dp),
-                        color = Color.DarkGray
-                    )
+                    CircularProgressIndicator()
                 }
 
-            } else {
+                error != null -> MensajeLista(error)
 
-                // Reutiliza tu componente existente
-                ListaUbicacionesScreen(
+                ubicaciones.isEmpty() -> MensajeLista(
+                    "Por ahora no hay centros que ofrezcan este servicio."
+                )
+
+                else -> ListaUbicacionesScreen(
                     listaDeUbicaciones = ubicaciones
                 )
             }
@@ -157,6 +150,25 @@ fun LocationScreen(
         FooterActions(
             onBack = onBack,
             onCall = onCall
+        )
+    }
+}
+@Composable
+private fun MensajeLista(texto: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 2.dp
+    ) {
+        Text(
+            text = texto,
+            textAlign = TextAlign.Center,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(22.dp),
+            color = Color.DarkGray
         )
     }
 }
