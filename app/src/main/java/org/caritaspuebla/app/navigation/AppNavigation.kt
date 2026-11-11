@@ -26,6 +26,7 @@ import org.caritaspuebla.app.ui.screens.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.caritaspuebla.app.ui.viewmodel.ParroquiasViewModel
+import org.caritaspuebla.app.ui.components.rememberPedirUbicacion
 
 // -----------------------------------------------------
 // 1. RUTAS DE LA APLICACIÓN
@@ -583,6 +584,15 @@ fun AppNavigation() {
                 parroquiasVm.cargar(serviceId)
             }
 
+            val pedirUbicacion = rememberPedirUbicacion(
+                onUbicacion = { lat, lng ->
+                    parroquiasVm.ordenarPorCercania(lat, lng)
+                },
+                onError = { mensaje ->
+                    Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
+                }
+            )
+
             // El botón inferior depende del servicio.
             val onRequest: (() -> Unit)? = when (serviceId) {
 
@@ -618,13 +628,7 @@ fun AppNavigation() {
                 requestActionLabel = service.requestButton,
                 onRequest = onRequest,
 
-                onNearMe = {
-                    Toast.makeText(
-                        context,
-                        "Búsqueda por ubicación pendiente",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
+                onNearMe = pedirUbicacion,
 
                 onOtherLocation = {
                     Toast.makeText(

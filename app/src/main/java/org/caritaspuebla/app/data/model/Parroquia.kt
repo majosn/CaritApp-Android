@@ -15,4 +15,14 @@ data class Parroquia(
     val telefono2: String? = null,
     val coordenadas: String? = null,
     @SerialName("servicios_extra") val serviciosExtra: String? = null
-)
+){
+    private val punto: List<Double>?
+    get() = coordenadas
+        ?.removeSurrounding("(", ")")
+        ?.split(",")
+        ?.mapNotNull { it.trim().toDoubleOrNull() }
+        ?.takeIf { it.size == 2 }
+
+    val longitud: Double? get() = punto?.get(0)
+    val latitud: Double? get() = punto?.get(1)
+}

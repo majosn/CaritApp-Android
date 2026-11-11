@@ -25,10 +25,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun ListaUbicacionesScreen(listaDeUbicaciones: List<Ubicacion>) {
     // Contenedor blanco con bordes redondeados que se ve en tu diseño
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -44,9 +47,8 @@ fun ListaUbicacionesScreen(listaDeUbicaciones: List<Ubicacion>) {
             items(listaDeUbicaciones) { ubicacion ->
                 UbicacionItem(
                     ubicacion = ubicacion,
-                    onLocationClick = { item ->
-                        // Aquí manejas la acción de abrir Google Maps o navegar al detalle
-                    }
+                    onLocationClick = { item -> abrirEnMapa(context, item) }
+
                 )
             }
         }

@@ -11,6 +11,7 @@ import org.caritaspuebla.app.data.ClavesServicio
 import org.caritaspuebla.app.data.model.Parroquia
 import org.caritaspuebla.app.data.repository.ParroquiasRepository
 import org.caritaspuebla.app.ui.components.Ubicacion
+import android.location.Location
 
 class ParroquiasViewModel : ViewModel() {
 
@@ -45,6 +46,20 @@ class ParroquiasViewModel : ViewModel() {
             }
         }
     }
+    fun ordenarPorCercania(latUsuario: Double, lngUsuario: Double) {
+        ubicaciones = ubicaciones
+            .map { u ->
+                val lat = u.latitud
+                val lng = u.longitud
+                val km = if (lat != null && lng != null) {
+                    val resultado = FloatArray(1)
+                    Location.distanceBetween(latUsuario, lngUsuario, lat, lng, resultado)
+                    resultado[0] / 1000.0
+                } else null
+                u.copy(distanciaKm = km)
+            }
+            .sortedBy { it.distanciaKm ?: Double.MAX_VALUE }   // sin coordenadas, al final
+    }
 }
 
 private fun Parroquia.toUbicacion() = Ubicacion(
@@ -54,5 +69,7 @@ private fun Parroquia.toUbicacion() = Ubicacion(
     horario = "",
     telefono = listOfNotNull(telefono1, telefono2)
         .filter { it.isNotBlank() }
-        .joinToString(" / ")
+        .joinToString(" / "),
+    latitud = latitud,
+    longitud = longitud
 )
