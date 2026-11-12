@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
 import org.caritaspuebla.app.ui.components.CloseToMe
 import org.caritaspuebla.app.ui.components.FooterActions
 import org.caritaspuebla.app.ui.components.ListaUbicacionesScreen
@@ -24,6 +23,7 @@ import org.caritaspuebla.app.ui.components.OtherLocation
 import org.caritaspuebla.app.ui.components.Ubicacion
 import org.caritaspuebla.app.ui.theme.CaritappTheme
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 data class LocationOption(
     val text: String,
     val color: Color
@@ -41,6 +41,8 @@ fun LocationScreen(
     onRequest: (() -> Unit)? = null,
     cargando: Boolean = false,
     error: String? = null,
+    filtroDecanato: String? = null,
+    onQuitarFiltro: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -98,7 +100,22 @@ fun LocationScreen(
                 onClick = onOtherLocation
             )
         }
-
+        if (filtroDecanato != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Decanato: $filtroDecanato",
+                    fontSize = 14.sp,
+                    color = Color.DarkGray
+                )
+                TextButton(onClick = onQuitarFiltro) {
+                    Text("Ver todos")
+                }
+            }
+        }
         // Lista de ubicaciones
         Box(
             modifier = Modifier

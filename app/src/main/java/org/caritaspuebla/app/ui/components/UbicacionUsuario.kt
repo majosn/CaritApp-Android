@@ -24,13 +24,25 @@ private fun obtenerUbicacion(
     onUbicacion: (Double, Double) -> Unit,
     onError: (String) -> Unit
 ) {
-    LocationServices.getFusedLocationProviderClient(context)
-        .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+    val cliente = LocationServices.getFusedLocationProviderClient(context)
+
+    cliente.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
         .addOnSuccessListener { location ->
             if (location != null) {
                 onUbicacion(location.latitude, location.longitude)
             } else {
-                onError("No se pudo obtener tu ubicación. Revisa que la ubicación del teléfono esté activada.")
+                // Plan B: la última ubicación que conoce el teléfono
+                cliente.lastLocation
+                    .addOnSuccessListener { ultima ->
+                        if (ultima != null) {
+                            onUbicacion(ultima.latitude, ultima.longitude)
+                        } else {
+                            onError("No se pudo obtener tu ubicación. Revisa que la ubicación del teléfono esté activada.")
+                        }
+                    }
+                    .addOnFailureListener {
+                        onError("No se pudo obtener tu ubicación.")
+                    }
             }
         }
         .addOnFailureListener {

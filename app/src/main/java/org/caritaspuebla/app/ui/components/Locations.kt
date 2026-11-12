@@ -38,6 +38,7 @@ data class Ubicacion(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val distanciaKm: Double? = null,
+    val decanato: String? = null,
     val logoRes: Int? = null
 )
 

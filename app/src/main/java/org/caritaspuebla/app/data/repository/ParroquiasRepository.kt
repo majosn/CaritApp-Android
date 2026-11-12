@@ -5,7 +5,7 @@ import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.Serializable
 import org.caritaspuebla.app.data.SupabaseClient
 import org.caritaspuebla.app.data.model.Parroquia
-
+import org.caritaspuebla.app.data.model.Decanato
 @Serializable
 private data class IdParroquia(val id: String)
 
@@ -30,4 +30,8 @@ class ParroquiasRepository {
             .decodeList<Parroquia>()
             .sortedBy { it.nombre }
     }
+    suspend fun decanatos(): List<Decanato> =
+        db.from("decanato")
+            .select()
+            .decodeList<Decanato>()
 }

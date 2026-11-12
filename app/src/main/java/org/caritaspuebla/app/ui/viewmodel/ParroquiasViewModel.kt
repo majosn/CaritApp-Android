@@ -1,5 +1,6 @@
 package org.caritaspuebla.app.ui.viewmodel
 
+import android.location.Location
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,17 +9,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.caritaspuebla.app.data.ClavesServicio
+import org.caritaspuebla.app.data.model.Decanato
 import org.caritaspuebla.app.data.model.Parroquia
 import org.caritaspuebla.app.data.repository.ParroquiasRepository
 import org.caritaspuebla.app.ui.components.Ubicacion
-import android.location.Location
 
 class ParroquiasViewModel : ViewModel() {
 
     private val repo = ParroquiasRepository()
     private var servicioCargado: String? = null
 
+    // Lista completa del servicio (sin filtros)
+    private var todas: List<Ubicacion> = emptyList()
+    private var posicionUsuario: Pair<Double, Double>? = null
+
+    // Lo que ve la pantalla
     var ubicaciones by mutableStateOf<List<Ubicacion>>(emptyList()); private set
+    var decanatos by mutableStateOf<List<Decanato>>(emptyList()); private set
+    var decanatoSeleccionado by mutableStateOf<String?>(null); private set
     var cargando by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
 
@@ -26,8 +34,8 @@ class ParroquiasViewModel : ViewModel() {
         if (serviceId == servicioCargado) return
         servicioCargado = serviceId
 
-        val clave = ClavesServicio.para(serviceId)
-        if (clave == null) {
+        val claves = ClavesServicio.para(serviceId)
+        if (claves == null) {
             error = "Este servicio aún no está disponible."
             return
         }
@@ -36,7 +44,18 @@ class ParroquiasViewModel : ViewModel() {
             cargando = true
             error = null
             try {
-                ubicaciones = repo.parroquiasPorServicio(clave).map { it.toUbicacion() }
+                todas = repo.parroquiasPorServicio(claves).map { it.toUbicacion() }
+
+                // Solo los decanatos que tienen parroquias con este servicio
+                val presentes = todas.mapNotNull { it.decanato }.toSet()
+                val tabla = runCatching { repo.decanatos() }
+                    .getOrDefault(emptyList())
+                    .associateBy { it.nombre }
+                decanatos = presentes
+                    .map { nombre -> tabla[nombre] ?: Decanato(nombre, null) }
+                    .sortedBy { it.nombre }
+
+                actualizarLista()
             } catch (e: Exception) {
                 Log.e("ParroquiasViewModel", "Error al cargar parroquias", e)
                 error = "No se pudieron cargar los centros. Revisa tu conexión a internet."
@@ -46,20 +65,42 @@ class ParroquiasViewModel : ViewModel() {
             }
         }
     }
-    fun ordenarPorCercania(latUsuario: Double, lngUsuario: Double) {
-        ubicaciones = ubicaciones
-            .map { u ->
-                val lat = u.latitud
-                val lng = u.longitud
-                val km = if (lat != null && lng != null) {
-                    val resultado = FloatArray(1)
-                    Location.distanceBetween(latUsuario, lngUsuario, lat, lng, resultado)
-                    resultado[0] / 1000.0
-                } else null
-                u.copy(distanciaKm = km)
-            }
-            .sortedBy { it.distanciaKm ?: Double.MAX_VALUE }   // sin coordenadas, al final
+
+    fun ordenarPorCercania(lat: Double, lng: Double) {
+        posicionUsuario = lat to lng
+        actualizarLista()
     }
+
+    /** null = mostrar todos los decanatos */
+    fun filtrarPorDecanato(nombre: String?) {
+        decanatoSeleccionado = nombre
+        actualizarLista()
+    }
+
+    private fun actualizarLista() {
+        var lista = todas
+
+        decanatoSeleccionado?.let { d ->
+            lista = lista.filter { it.decanato == d }
+        }
+
+        posicionUsuario?.let { (lat, lng) ->
+            lista = lista
+                .map { it.conDistancia(lat, lng) }
+                .sortedBy { it.distanciaKm ?: Double.MAX_VALUE }
+        }
+
+        ubicaciones = lista
+    }
+}
+
+private fun Ubicacion.conDistancia(latUsuario: Double, lngUsuario: Double): Ubicacion {
+    val lat = latitud
+    val lng = longitud
+    if (lat == null || lng == null) return copy(distanciaKm = null)
+    val resultado = FloatArray(1)
+    Location.distanceBetween(latUsuario, lngUsuario, lat, lng, resultado)
+    return copy(distanciaKm = resultado[0] / 1000.0)
 }
 
 private fun Parroquia.toUbicacion() = Ubicacion(
@@ -71,5 +112,6 @@ private fun Parroquia.toUbicacion() = Ubicacion(
         .filter { it.isNotBlank() }
         .joinToString(" / "),
     latitud = latitud,
-    longitud = longitud
+    longitud = longitud,
+    decanato = decanato
 )

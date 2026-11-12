@@ -28,6 +28,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.caritaspuebla.app.ui.viewmodel.ParroquiasViewModel
 import org.caritaspuebla.app.ui.components.rememberPedirUbicacion
 
+import androidx.compose.runtime.remember
+import org.caritaspuebla.app.ui.components.SelectorDecanato
+
 // -----------------------------------------------------
 // 1. RUTAS DE LA APLICACIÓN
 // -----------------------------------------------------
@@ -592,6 +595,7 @@ fun AppNavigation() {
                     Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
                 }
             )
+            var mostrarDecanatos by remember { mutableStateOf(false) }
 
             // El botón inferior depende del servicio.
             val onRequest: (() -> Unit)? = when (serviceId) {
@@ -630,17 +634,24 @@ fun AppNavigation() {
 
                 onNearMe = pedirUbicacion,
 
-                onOtherLocation = {
-                    Toast.makeText(
-                        context,
-                        "Selección de ubicación pendiente",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
+                onOtherLocation = { mostrarDecanatos = true },
+                filtroDecanato = parroquiasVm.decanatoSeleccionado,
+                onQuitarFiltro = { parroquiasVm.filtrarPorDecanato(null) },
 
                 onBack = onBack,
                 onCall = onCall
             )
+            if (mostrarDecanatos) {
+                SelectorDecanato(
+                    decanatos = parroquiasVm.decanatos,
+                    seleccionado = parroquiasVm.decanatoSeleccionado,
+                    onSeleccionar = { decanato ->
+                        parroquiasVm.filtrarPorDecanato(decanato)
+                        mostrarDecanatos = false
+                    },
+                    onCerrar = { mostrarDecanatos = false }
+                )
+            }
         }
 
         // ---------------------------------------------
