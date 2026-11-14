@@ -27,7 +27,7 @@ class ParroquiasViewModel : ViewModel() {
     var ubicaciones by mutableStateOf<List<Ubicacion>>(emptyList()); private set
     var decanatos by mutableStateOf<List<Decanato>>(emptyList()); private set
     var decanatoSeleccionado by mutableStateOf<String?>(null); private set
-    var cargando by mutableStateOf(false); private set
+    var cargando by mutableStateOf(true); private set    //
     var error by mutableStateOf<String?>(null); private set
 
     fun cargar(serviceId: String) {
@@ -37,6 +37,7 @@ class ParroquiasViewModel : ViewModel() {
         val claves = ClavesServicio.para(serviceId)
         if (claves == null) {
             error = "Este servicio aún no está disponible."
+            cargando = false
             return
         }
 
