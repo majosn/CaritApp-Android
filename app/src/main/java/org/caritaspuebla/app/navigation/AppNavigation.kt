@@ -44,6 +44,8 @@ import org.caritaspuebla.app.ui.voz.LocalNarracion
 import org.caritaspuebla.app.ui.voz.NarracionPantalla
 import org.caritaspuebla.app.ui.voz.rememberNarrador
 
+import android.net.Uri
+import org.caritaspuebla.app.data.repository.ContactoRepository
 
 // -----------------------------------------------------
 // 1. RUTAS DE LA APLICACIÓN
@@ -220,17 +222,22 @@ private fun medicalServiceId(
 // 5. FUNCIONES AUXILIARES
 // -----------------------------------------------------
 
-private fun openDialer(context: Context) {
+private fun openDialer(context: Context, numero: String?) {
 
-    // FUTURO:
-    // Obtener el teléfono oficial desde la base de datos.
+    if (numero.isNullOrBlank()) {
+        Toast.makeText(
+            context,
+            "El teléfono de contacto aún no está disponible.",
+            Toast.LENGTH_SHORT
+        ).show()
+        return
+    }
 
     try {
         context.startActivity(
-            Intent(Intent.ACTION_DIAL)
+            Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero"))
         )
     } catch (_: ActivityNotFoundException) {
-
         Toast.makeText(
             context,
             "No se encontró una aplicación de teléfono",
@@ -272,8 +279,16 @@ fun AppNavigation() {
         soundEnabled = it
     }
 
+    // Teléfono general de Cáritas (se lee de Supabase)
+    var telefonoGeneral by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        telefonoGeneral = runCatching {
+            ContactoRepository().obtener("telefono_general")
+        }.getOrNull()
+    }
+
     val onCall: () -> Unit = {
-        openDialer(context)
+        openDialer(context, telefonoGeneral)
     }
 
     val onBack: () -> Unit = {
