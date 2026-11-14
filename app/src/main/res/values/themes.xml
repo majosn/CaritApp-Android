@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.Caritapp" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Caritapp.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_caritas</item>
+        <item name="postSplashScreenTheme">@style/Theme.Caritapp</item>
+    </style>
+
 </resources>
