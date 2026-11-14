@@ -114,5 +114,6 @@ private fun Parroquia.toUbicacion() = Ubicacion(
         .joinToString(" / "),
     latitud = latitud,
     longitud = longitud,
-    decanato = decanato
+    decanato = decanato,
+    whatsapp = whatsapp
 )

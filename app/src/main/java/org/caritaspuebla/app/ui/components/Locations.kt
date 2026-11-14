@@ -39,6 +39,7 @@ data class Ubicacion(
     val longitud: Double? = null,
     val distanciaKm: Double? = null,
     val decanato: String? = null,
+    val whatsapp: String? = null,
     val logoRes: Int? = null
 )
 

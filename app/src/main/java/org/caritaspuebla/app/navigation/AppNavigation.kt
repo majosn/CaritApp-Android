@@ -1,4 +1,3 @@
-
 package org.caritaspuebla.app.navigation
 
 import android.content.ActivityNotFoundException
@@ -46,6 +45,11 @@ import org.caritaspuebla.app.ui.voz.rememberNarrador
 
 import android.net.Uri
 import org.caritaspuebla.app.data.repository.ContactoRepository
+
+import androidx.navigation.NavHostController
+import org.caritaspuebla.app.ui.components.SelectorParroquiaEnvio
+import org.caritaspuebla.app.ui.components.Ubicacion
+import org.caritaspuebla.app.ui.components.abrirWhatsApp
 
 // -----------------------------------------------------
 // 1. RUTAS DE LA APLICACIÓN
@@ -246,18 +250,40 @@ private fun openDialer(context: Context, numero: String?) {
     }
 }
 
-private fun showSubmissionPending(context: Context) {
+// Parroquias de la pantalla de ubicaciones anterior (respeta el filtro de decanato)
+@Composable
+private fun parroquiasDeUbicacion(
+    navController: NavHostController,
+    entry: androidx.navigation.NavBackStackEntry
+): List<Ubicacion> {
+    val ubicacionEntry = remember(entry) {
+        runCatching { navController.getBackStackEntry(Routes.LOCATION) }.getOrNull()
+    } ?: return emptyList()
 
-    // FUTURO:
-    // Consultar el destinatario de WhatsApp.
-    // Construir el mensaje según el tipo de solicitud.
-    // Abrir WhatsApp con el mensaje preparado.
+    val vm: ParroquiasViewModel = viewModel(ubicacionEntry)
+    return vm.ubicaciones
+}
 
-    Toast.makeText(
-        context,
-        "Formulario válido. El envío por WhatsApp aún no está configurado.",
-        Toast.LENGTH_LONG
-    ).show()
+private fun enviarSolicitud(
+    context: Context,
+    parroquia: Ubicacion?,
+    whatsappGeneral: String?,
+    titulo: String,
+    datos: String
+) {
+    val numero = parroquia?.whatsapp?.takeIf { it.isNotBlank() } ?: whatsappGeneral
+
+    if (numero.isNullOrBlank()) {
+        Toast.makeText(
+            context,
+            "El WhatsApp de contacto aún no está disponible.",
+            Toast.LENGTH_SHORT
+        ).show()
+        return
+    }
+
+    val lineaParroquia = parroquia?.let { "\nParroquia: ${it.nombre}" } ?: ""
+    abrirWhatsApp(context, numero, "$titulo$lineaParroquia\n$datos")
 }
 
 // -----------------------------------------------------
@@ -279,12 +305,13 @@ fun AppNavigation() {
         soundEnabled = it
     }
 
-    // Teléfono general de Cáritas (se lee de Supabase)
+    // Contactos generales de Cáritas (se leen de Supabase)
     var telefonoGeneral by remember { mutableStateOf<String?>(null) }
+    var whatsappGeneral by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        telefonoGeneral = runCatching {
-            ContactoRepository().obtener("telefono_general")
-        }.getOrNull()
+        val repo = ContactoRepository()
+        telefonoGeneral = runCatching { repo.obtener("telefono_general") }.getOrNull()
+        whatsappGeneral = runCatching { repo.obtener("whatsapp_general") }.getOrNull()
     }
 
     val onCall: () -> Unit = {
@@ -745,18 +772,18 @@ fun AppNavigation() {
                         onCall = onCall,
 
                         onSubmit = { request ->
+                            val datos = listOf(
+                                "Concepto: ${request.concept}",
+                                "Cantidad: ${request.quantity}"
+                            ).joinToString("\n")
 
-                            // FUTURO:
-                            // RequestRepository
-                            // Obtener teléfono de colaboraciones.
-                            // Generar mensaje personalizado:
-                            // "Quiero colaborar con Cáritas..."
-                            //
-                            // Datos disponibles:
-                            // request.concept
-                            // request.quantity
-
-                            showSubmissionPending(context)
+                            enviarSolicitud(
+                                context = context,
+                                parroquia = null,
+                                whatsappGeneral = whatsappGeneral,
+                                titulo = "Quiero colaborar",
+                                datos = datos
+                            )
                         }
                     )
                 }
@@ -765,30 +792,43 @@ fun AppNavigation() {
                 // FORMULARIO DE DESPENSAS
                 // ---------------------------------------------
 
-                composable(Routes.PANTRY_FORM) {
+                composable(Routes.PANTRY_FORM) { entry ->
 
                     NarracionPantalla(Guion.FORMULARIO_DESPENSA, repetir = false)
+
+                    val parroquias = parroquiasDeUbicacion(navController, entry)
+                    var datosPendientes by remember { mutableStateOf<String?>(null) }
 
                     PantryFormScreen(
                         onBack = onBack,
                         onCall = onCall,
 
                         onSubmit = { request ->
+                            val datos = listOf(
+                                "Nombre: ${request.fullName}",
+                                "Teléfono: ${request.phone}",
+                                "Integrantes de la familia: ${request.familyMembers}",
+                                "Tallas y pesos: ${request.heightsAndWeights}"
+                            ).joinToString("\n")
 
-                            // FUTURO:
-                            // RequestRepository
-                            // Obtener teléfono para despensas.
-                            // Generar mensaje personalizado.
-                            //
-                            // Datos disponibles:
-                            // request.fullName
-                            // request.phone
-                            // request.familyMembers
-                            // request.heightsAndWeights
-
-                            showSubmissionPending(context)
+                            if (parroquias.isEmpty()) {
+                                enviarSolicitud(context, null, whatsappGeneral, "Solicitud de despensa", datos)
+                            } else {
+                                datosPendientes = datos
+                            }
                         }
                     )
+
+                    datosPendientes?.let { datos ->
+                        SelectorParroquiaEnvio(
+                            parroquias = parroquias,
+                            onSeleccionar = { parroquia ->
+                                datosPendientes = null
+                                enviarSolicitud(context, parroquia, whatsappGeneral, "Solicitud de despensa", datos)
+                            },
+                            onCerrar = { datosPendientes = null }
+                        )
+                    }
                 }
 
                 // ---------------------------------------------
@@ -812,6 +852,11 @@ fun AppNavigation() {
 
                     NarracionPantalla(Guion.AGENDAR, repetir = false)
 
+
+                    val parroquias = parroquiasDeUbicacion(navController, entry)
+                    var datosPendientes by remember { mutableStateOf<String?>(null) }
+                    val titulo = "Solicitud de cita: $serviceName"
+
                     AppointmentScreen(
                         service = serviceName,
 
@@ -819,23 +864,31 @@ fun AppNavigation() {
                         onCall = onCall,
 
                         onSubmit = { request ->
+                            val datos = listOf(
+                                "Nombre: ${request.fullName}",
+                                "CURP: ${request.curp}",
+                                "Edad: ${request.age}",
+                                "Teléfono: ${request.phone}"
+                            ).joinToString("\n")
 
-                            // FUTURO:
-                            // Obtener el teléfono correspondiente
-                            // a este tipo de servicio desde la BD.
-                            //
-                            // Generar mensaje de cita:
-                            // Servicio: request.service
-                            // Nombre: request.fullName
-                            // CURP: request.curp
-                            // Edad: request.age
-                            // Teléfono: request.phone
-                            //
-                            // Después abrir WhatsApp.
-
-                            showSubmissionPending(context)
+                            if (parroquias.isEmpty()) {
+                                enviarSolicitud(context, null, whatsappGeneral, titulo, datos)
+                            } else {
+                                datosPendientes = datos
+                            }
                         }
                     )
+
+                    datosPendientes?.let { datos ->
+                        SelectorParroquiaEnvio(
+                            parroquias = parroquias,
+                            onSeleccionar = { parroquia ->
+                                datosPendientes = null
+                                enviarSolicitud(context, parroquia, whatsappGeneral, titulo, datos)
+                            },
+                            onCerrar = { datosPendientes = null }
+                        )
+                    }
                 }
             }
         }

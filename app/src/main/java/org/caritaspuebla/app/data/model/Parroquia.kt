@@ -14,7 +14,8 @@ data class Parroquia(
     val telefono1: String? = null,
     val telefono2: String? = null,
     val coordenadas: String? = null,
-    @SerialName("servicios_extra") val serviciosExtra: String? = null
+    @SerialName("servicios_extra") val serviciosExtra: String? = null,
+    val whatsapp: String? = null
 ){
     private val punto: List<Double>?
     get() = coordenadas
