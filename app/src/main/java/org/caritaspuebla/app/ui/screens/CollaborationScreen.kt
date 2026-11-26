@@ -1,5 +1,6 @@
 package org.caritaspuebla.app.ui.screens
 
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,8 +29,16 @@ fun CollaborationScreen(
     var concept by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("") }
 
-    val validQuantity = quantity.toDoubleOrNull()?.let { it > 0 } == true
+    val cantidadNormalizada = quantity.trim().replace(',', '.')
+    val validQuantity = cantidadNormalizada.length <= 20 &&
+        cantidadNormalizada.matches(Regex("[0-9]+(?:[.][0-9]+)?")) &&
+        (cantidadNormalizada.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true)
     val isValid = concept.isNotBlank() && validQuantity
+    val validationMessage = when {
+        concept.isBlank() -> "Escribe qué deseas donar."
+        !validQuantity -> "Escribe una cantidad mayor que cero."
+        else -> null
+    }
 
     FormScaffold(
         title = "Colaboraciones",
@@ -37,24 +46,25 @@ fun CollaborationScreen(
         onBack = onBack,
         onCall = onCall,
         onSubmit = {
-            if (isValid) onSubmit(CollaborationData(concept.trim(), quantity.trim()))
+            if (isValid) onSubmit(CollaborationData(concept.trim(), cantidadNormalizada))
         },
         submitEnabled = isValid,
-        modifier = modifier
+        modifier = modifier,
+        validationMessage = validationMessage
     ) {
         FormField(
             label = "Concepto:",
             value = concept,
-            onValueChange = { concept = it }
+            onValueChange = { concept = it },
+            helperText = "Ejemplo: ropa, alimentos o cobijas."
         )
         Spacer(Modifier.height(16.dp))
         FormField(
             label = "Cantidad:",
             value = quantity,
-            onValueChange = { newValue ->
-                quantity = newValue.filter { it.isDigit() || it == '.' }
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            onValueChange = { quantity = it },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            helperText = "Ejemplo: 5 o 2.5. No uses separadores de miles."
         )
     }
 }

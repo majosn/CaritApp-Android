@@ -1,11 +1,14 @@
 package org.caritaspuebla.app.ui.components
 
-import android.view.RoundedCorner
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.ui.text.style.TextAlign
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,17 +30,15 @@ fun SelectionButton(option: SelectionOption, onClick: () -> Unit){  //Unit Singl
     Surface(
         modifier = Modifier
             .width(160.dp)
-            .height(180.dp)
-            .clickable{
-                onClick()
-            },
+            .heightIn(min = 180.dp)
+            .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 4.dp
     ) {
         Column(
             modifier = Modifier
-                .padding(top = 10.dp),
+                .padding(vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ){
             Box(
@@ -51,7 +52,7 @@ fun SelectionButton(option: SelectionOption, onClick: () -> Unit){  //Unit Singl
             ){
                 Image(
                     painter = painterResource(option.icon),
-                    contentDescription = option.text,
+                    contentDescription = null, // El texto visible identifica el botón.
                     modifier = Modifier.size(100.dp)
 
                 )
@@ -60,7 +61,9 @@ fun SelectionButton(option: SelectionOption, onClick: () -> Unit){  //Unit Singl
             Text(
                 text = option.text,
                 fontSize = 15.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                color = Color.Black,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
     }

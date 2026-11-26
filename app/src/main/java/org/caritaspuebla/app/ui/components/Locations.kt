@@ -67,7 +67,7 @@ fun UbicacionItem(ubicacion: Ubicacion, onLocationClick: (Ubicacion) -> Unit) {
                 Text(
                     text = ubicacion.direccion,
                     fontSize = 14.sp,
-                    color = Color.Gray
+                    color = Color(0xFF555555)
                 )
                 ubicacion.distanciaKm?.let { km ->
                     Spacer(modifier = Modifier.height(4.dp))
@@ -75,7 +75,7 @@ fun UbicacionItem(ubicacion: Ubicacion, onLocationClick: (Ubicacion) -> Unit) {
                         text = "A ${"%.1f".format(km)} km",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1593F5)
+                        color = Color(0xFF145A96)
                     )
                 }
             }
@@ -94,11 +94,11 @@ fun UbicacionItem(ubicacion: Ubicacion, onLocationClick: (Ubicacion) -> Unit) {
 
         // Horario y Teléfono abajo
         if (ubicacion.horario.isNotBlank()) {
-            Text(text = ubicacion.horario, fontSize = 13.sp, color = Color.Gray)
+            Text(text = ubicacion.horario, fontSize = 13.sp, color = Color(0xFF555555))
             Spacer(modifier = Modifier.height(4.dp))
         }
         if (ubicacion.telefono.isNotBlank()) {
-            Text(text = "Teléfono: ${ubicacion.telefono}", fontSize = 13.sp, color = Color.Gray)
+            Text(text = "Teléfono: ${ubicacion.telefono}", fontSize = 13.sp, color = Color(0xFF555555))
         }
 
         Spacer(modifier = Modifier.height(12.dp))

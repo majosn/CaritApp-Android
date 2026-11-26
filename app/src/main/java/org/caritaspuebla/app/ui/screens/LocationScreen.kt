@@ -1,11 +1,10 @@
-
 package org.caritaspuebla.app.ui.screens
+
+import org.caritaspuebla.app.ui.theme.colorTextoSobre
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import org.caritaspuebla.app.ui.components.CloseToMe
 import org.caritaspuebla.app.ui.components.FooterActions
 import org.caritaspuebla.app.ui.components.ListaUbicacionesScreen
 import org.caritaspuebla.app.ui.components.OtherLocation
+import org.caritaspuebla.app.ui.components.PrimaryActionButton
 import org.caritaspuebla.app.ui.components.Ubicacion
 import org.caritaspuebla.app.ui.theme.CaritappTheme
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,7 +43,8 @@ fun LocationScreen(
     error: String? = null,
     filtroDecanato: String? = null,
     onQuitarFiltro: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReintentar: (() -> Unit)? = null
 ) {
 
     Column(
@@ -72,14 +73,15 @@ fun LocationScreen(
         ) {
 
             Box(
-                modifier = Modifier.height(65.dp),
+                modifier = Modifier.heightIn(min = 65.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = options.text,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     textAlign = TextAlign.Center,
                     fontSize = 25.sp,
-                    color = Color.White
+                    color = colorTextoSobre(options.color)
                 )
             }
         }
@@ -131,10 +133,11 @@ fun LocationScreen(
                     CircularProgressIndicator()
                 }
 
-                error != null -> MensajeLista(error)
+                error != null -> MensajeLista(error, onReintentar)
 
                 ubicaciones.isEmpty() -> MensajeLista(
-                    "Por ahora no hay centros que ofrezcan este servicio."
+                    if (filtroDecanato != null) "No hay centros en este decanato."
+                    else "Por ahora no hay centros que ofrezcan este servicio."
                 )
 
                 else -> ListaUbicacionesScreen(
@@ -149,16 +152,12 @@ fun LocationScreen(
             onRequest != null
         ) {
 
-            Button(
+            PrimaryActionButton(
+                text = requestActionLabel,
                 onClick = onRequest,
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFF4F4F4),
-                    contentColor = Color.Black
-                )
-            ) {
-                Text(text = requestActionLabel)
-            }
+                enabled = !cargando && error == null,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
 
             Spacer(Modifier.height(10.dp))
         }
@@ -171,7 +170,7 @@ fun LocationScreen(
     }
 }
 @Composable
-private fun MensajeLista(texto: String) {
+private fun MensajeLista(texto: String, onReintentar: (() -> Unit)? = null) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -180,13 +179,21 @@ private fun MensajeLista(texto: String) {
         color = Color.White,
         shadowElevation = 2.dp
     ) {
-        Text(
-            text = texto,
-            textAlign = TextAlign.Center,
-            fontSize = 14.sp,
+        Column(
             modifier = Modifier.padding(22.dp),
-            color = Color.DarkGray
-        )
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = texto,
+                textAlign = TextAlign.Center,
+                fontSize = 14.sp,
+                color = Color.DarkGray
+            )
+            if (onReintentar != null) {
+                Spacer(Modifier.height(12.dp))
+                PrimaryActionButton(text = "Reintentar", onClick = onReintentar)
+            }
+        }
     }
 }
 

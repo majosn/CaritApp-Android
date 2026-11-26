@@ -1,9 +1,13 @@
 package org.caritaspuebla.app.ui.components
 
+import org.caritaspuebla.app.ui.theme.colorTextoSobre
+
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +42,42 @@ import androidx.compose.ui.unit.sp
 
 private val ScreenBackground = Color(0xFFF5F7FA)
 
+/** Acción principal con el mismo estilo visual de Volver y Llamar. */
+@Composable
+fun PrimaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.White,
+            contentColor = Color.Black,
+            disabledContainerColor = Color(0xFFF0F0F0),
+            disabledContentColor = Color(0xFF555555)
+        ),
+        border = BorderStroke(1.5.dp, if (enabled) Color(0xFF757575) else Color(0xFF858585)),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 3.dp,
+            pressedElevation = 1.dp,
+            disabledElevation = 0.dp
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
 /** Armazón reutilizable para formularios: título, tarjeta, enviar y pie. */
 @Composable
 fun FormScaffold(
@@ -48,6 +88,7 @@ fun FormScaffold(
     onSubmit: () -> Unit,
     submitEnabled: Boolean,
     modifier: Modifier = Modifier,
+    validationMessage: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -70,7 +111,7 @@ fun FormScaffold(
             Text(
                 text = title,
                 modifier = Modifier.padding(vertical = 13.dp, horizontal = 12.dp),
-                color = Color.White,
+                color = colorTextoSobre(titleColor),
                 fontSize = 25.sp,
                 textAlign = TextAlign.Center
             )
@@ -101,21 +142,24 @@ fun FormScaffold(
 
                 Spacer(Modifier.height(10.dp))
 
-                Button(
+                // Explica por qué Enviar todavía está deshabilitado.
+                if (!submitEnabled) {
+                    Text(
+                        text = validationMessage ?: "Completa todos los datos para enviar.",
+                        color = Color(0xFF8B1A1A),
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                PrimaryActionButton(
+                    text = "Enviar",
                     onClick = onSubmit,
                     enabled = submitEnabled,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFF4F4F4),
-                        contentColor = Color.Black,
-                        disabledContainerColor = Color(0xFFE6E6E6),
-                        disabledContentColor = Color(0xFF777777)
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-                ) {
-                    Text("Enviar", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
         }
 
@@ -132,12 +176,13 @@ fun FormField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    multiline: Boolean = false
+    multiline: Boolean = false,
+    helperText: String? = null
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             color = Color(0xFF282828),
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -156,6 +201,14 @@ fun FormField(
                 .padding(horizontal = 12.dp, vertical = 11.dp)
                 .semantics { contentDescription = label }
         )
+        if (helperText != null) {
+            Text(
+                text = helperText,
+                color = Color(0xFF444444),
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 5.dp)
+            )
+        }
     }
 }
 

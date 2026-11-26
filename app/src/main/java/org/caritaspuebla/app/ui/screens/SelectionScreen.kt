@@ -1,6 +1,9 @@
 
 package org.caritaspuebla.app.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -34,51 +37,45 @@ fun SelectionScreen(
     modifier: Modifier = Modifier
 ) {
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFFF6F7FA))
             .safeDrawingPadding()
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         OrientativeSound(
             soundEnabled = soundEnabled,
             onCheckedChange = onSoundChange,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 12.dp, end = 16.dp)
+            modifier = Modifier.align(Alignment.End).padding(end = 16.dp)
         )
 
-        // Menú dinámico de selección
-        FlowRow(
+        Box(
             modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 600.dp)
-                .padding(
-                    horizontal = 10.dp,
-                    vertical = 70.dp
-                ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center
         ) {
-
-            options.forEach { option ->
-
-                SelectionButton(
-                    option = option,
-                    onClick = {
-                        onOptionClick(option)
-                    }
-                )
+            FlowRow(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                options.forEach { option ->
+                    SelectionButton(option = option, onClick = { onOptionClick(option) })
+                }
             }
         }
-
 
         FooterActions(
             onBack = onBack,
             onCall = onCall,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
+            modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
         )
     }
 }

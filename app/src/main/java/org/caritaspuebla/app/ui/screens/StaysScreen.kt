@@ -1,6 +1,10 @@
 
 package org.caritaspuebla.app.ui.screens
 
+import androidx.compose.material3.Button
+
+import org.caritaspuebla.app.ui.theme.colorTextoSobre
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +34,8 @@ fun StaysScreen(
     error: String?,
     onBack: () -> Unit,
     onCall: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReintentar: (() -> Unit)? = null
 ) {
 
     Column(
@@ -59,13 +64,14 @@ fun StaysScreen(
         ) {
 
             Box(
-                modifier = Modifier.height(65.dp),
+                modifier = Modifier.heightIn(min = 65.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Estancias",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     fontSize = 25.sp,
-                    color = Color.White,
+                    color = colorTextoSobre(Color(0xFFFF315B)),
                     textAlign = TextAlign.Center
                 )
             }
@@ -98,7 +104,8 @@ fun StaysScreen(
                 color = Color(0xFFD22BDC),
                 ubicaciones = estancias,
                 cargando = cargando,
-                error = error
+                error = error,
+                onReintentar = onReintentar
             )
         }
 
@@ -120,7 +127,8 @@ private fun StaySection(
     cargando: Boolean,
     error: String?,
     emptyMessage: String =
-        "Por ahora no hay centros disponibles."
+        "Por ahora no hay centros disponibles.",
+    onReintentar: (() -> Unit)? = null
 ) {
 
     val context = LocalContext.current
@@ -146,7 +154,7 @@ private fun StaySection(
                 Text(
                     text = title,
                     modifier = Modifier.padding(10.dp),
-                    color = Color.White,
+                    color = colorTextoSobre(color),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -176,6 +184,10 @@ private fun StaySection(
                         fontSize = 14.sp,
                         color = Color.DarkGray
                     )
+                    if (onReintentar != null) {
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onReintentar) { Text("Reintentar") }
+                    }
                 }
 
                 ubicaciones.isEmpty() -> {

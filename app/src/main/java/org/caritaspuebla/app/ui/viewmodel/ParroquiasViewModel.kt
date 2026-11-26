@@ -1,5 +1,8 @@
 package org.caritaspuebla.app.ui.viewmodel
 
+import kotlinx.coroutines.CancellationException
+import org.caritaspuebla.app.BuildConfig
+
 import android.location.Location
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -41,25 +44,33 @@ class ParroquiasViewModel : ViewModel() {
             return
         }
 
+        cargando = true
+        error = null
         viewModelScope.launch {
-            cargando = true
-            error = null
             try {
                 todas = repo.parroquiasPorServicio(claves).map { it.toUbicacion() }
 
                 // Solo los decanatos que tienen parroquias con este servicio
                 val presentes = todas.mapNotNull { it.decanato }.toSet()
-                val tabla = runCatching { repo.decanatos() }
-                    .getOrDefault(emptyList())
-                    .associateBy { it.nombre }
+                val tabla = try {
+                    repo.decanatos()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList<Decanato>()
+                }.associateBy { it.nombre }
                 decanatos = presentes
                     .map { nombre -> tabla[nombre] ?: Decanato(nombre, null) }
                     .sortedBy { it.nombre }
 
                 actualizarLista()
-            } catch (e: Exception) {
-                Log.e("ParroquiasViewModel", "Error al cargar parroquias", e)
-                error = "No se pudieron cargar los centros. Revisa tu conexión a internet."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (BuildConfig.DEBUG) {
+                    Log.e("ParroquiasViewModel", "Error al cargar parroquias")
+                }
+                error = "No pudimos cargar los centros. Revisa tu Wi-Fi o datos móviles y toca Reintentar."
                 servicioCargado = null
             } finally {
                 cargando = false

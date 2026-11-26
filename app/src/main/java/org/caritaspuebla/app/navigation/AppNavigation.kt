@@ -1,6 +1,5 @@
 package org.caritaspuebla.app.navigation
 
-import androidx.compose.runtime.saveable.rememberSaveable
 import org.caritaspuebla.app.ui.components.PrivacyNoticeDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -606,6 +605,7 @@ fun AppNavigation() {
                         estancias = parroquiasVm.ubicaciones,
                         cargando = parroquiasVm.cargando,
                         error = parroquiasVm.error,
+                        onReintentar = { parroquiasVm.cargar(ServiceId.STAYS) },
                         onBack = onBack,
                         onCall = onCall
                     )
@@ -969,6 +969,7 @@ fun AppNavigation() {
                         ubicaciones = parroquiasVm.ubicaciones,
                         cargando = parroquiasVm.cargando,
                         error = parroquiasVm.error,
+                        onReintentar = { parroquiasVm.cargar(serviceId) },
 
                         requestActionLabel = service.requestButton,
                         onRequest = onRequest,

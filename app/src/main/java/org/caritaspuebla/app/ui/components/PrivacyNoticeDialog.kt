@@ -1,83 +1,70 @@
-
 package org.caritaspuebla.app.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun PrivacyNoticeDialog(
-    onClose: () -> Unit
-) {
+fun PrivacyNoticeDialog(onClose: () -> Unit) {
+    val scrollState = rememberScrollState()
+
     AlertDialog(
-
         onDismissRequest = onClose,
-
         title = {
-            Text(
-                text = "Aviso de privacidad",
-                fontSize = 22.sp
-            )
+            Text("Aviso de privacidad", fontSize = 22.sp)
         },
-
         text = {
-
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 350.dp)
-                    .verticalScroll(rememberScrollState()),
-
-                verticalArrangement =
-                    Arrangement.spacedBy(14.dp)
-            ) {
-
-                Text(
-                    text = "CaritApp facilita el acceso a los servicios de Cáritas Puebla.",
-                    fontSize = 16.sp
-                )
-
-                Text(
-                    text = "Los datos que ingreses en los formularios se utilizan para preparar tus solicitudes de atención.",
-                    fontSize = 16.sp
-                )
-
-                Text(
-                    text = "Los formularios no están diseñados para guardar tus datos personales en nuestra base de datos.",
-                    fontSize = 16.sp
-                )
-
-                Text(
-                    text = "La ubicación del dispositivo se utiliza para ayudarte a encontrar centros cercanos cuando autorizas el permiso correspondiente.",
-                    fontSize = 16.sp
-                )
-
-                Text(
-                    text = "Al abrir WhatsApp, los datos de tu solicitud se transfieren a un servicio externo. Revisa el mensaje y su destinatario antes de enviarlo.",
-                    fontSize = 16.sp
-                )
-
-                Text(
-                    text = "Para conocer más sobre el tratamiento de tus datos personales, comunícate con Cáritas Puebla.",
-                    fontSize = 16.sp
-                )
+            Column {
+                // La guía queda visible fuera del área que se desplaza.
+                if (scrollState.canScrollForward) {
+                    Text(
+                        text = "Desliza hacia arriba para leer el resto.",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF24517A),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Usamos los datos de tus formularios para preparar tus solicitudes. No se guardan en nuestra base de datos.",
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "Usamos tu ubicación, si das permiso, para encontrar centros cercanos.",
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "Al abrir WhatsApp, los datos pasan a ese servicio externo. Revisa el mensaje y a quién lo envías.",
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "Si tienes dudas sobre tus datos, comunícate con Cáritas Puebla.",
+                        fontSize = 16.sp
+                    )
+                }
             }
         },
-
         confirmButton = {
-
             Button(
                 onClick = onClose,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(
-                    text = "Continuar",
-                    fontSize = 16.sp
-                )
+                Text("Continuar", fontSize = 16.sp)
             }
         }
     )

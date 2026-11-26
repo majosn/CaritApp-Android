@@ -1,5 +1,7 @@
 package org.caritaspuebla.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
@@ -33,8 +35,8 @@ fun SpiritualFormScreen(
     modifier: Modifier = Modifier
 ) {
 
-    var fullName by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
+    var fullName by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
 
     val supportOptions = listOf(
         "Apoyo espiritual general",
@@ -46,7 +48,7 @@ fun SpiritualFormScreen(
         "Otro"
     )
 
-    var supportType by remember {
+    var supportType by rememberSaveable {
         mutableStateOf(supportOptions.first())
     }
 
@@ -56,6 +58,12 @@ fun SpiritualFormScreen(
 
     val isValid = fullName.isNotBlank() &&
             phone.length == 10
+
+    val validationMessage = when {
+        fullName.isBlank() -> "Escribe tu nombre completo."
+        phone.length != 10 -> "Escribe los 10 números de tu teléfono."
+        else -> null
+    }
 
     FormScaffold(
         title = "Espiritual",
@@ -68,14 +76,16 @@ fun SpiritualFormScreen(
                 onSubmit(
                     SpiritualRequest(
                         fullName = fullName.trim(),
-                        phone = phone
+                        phone = phone,
+                        supportType = supportType
                     )
                 )
             }
         },
 
         submitEnabled = isValid,
-        modifier = modifier
+        modifier = modifier,
+        validationMessage = validationMessage
 
     ) {
         FormField(
@@ -88,8 +98,8 @@ fun SpiritualFormScreen(
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Tipo de apoyo:",
-            fontSize = 13.sp,
+            text = "Tipo de apoyo (opcional):",
+            fontSize = 15.sp,
             color = Color(0xFF282828)
         )
 
@@ -150,7 +160,8 @@ fun SpiritualFormScreen(
             },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone
-            )
+            ),
+            helperText = "10 números, sin espacios."
         )
     }
 }

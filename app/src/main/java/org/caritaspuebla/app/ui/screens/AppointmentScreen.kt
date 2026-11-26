@@ -43,6 +43,14 @@ fun AppointmentScreen(
     val isValid = fullName.isNotBlank() && curp.length == 18 &&
         parsedAge != null && parsedAge in 1..120 && phone.length == 10
 
+    val validationMessage = when {
+        fullName.isBlank() -> "Escribe tu nombre completo."
+        curp.length != 18 -> "Escribe los 18 caracteres de tu CURP."
+        parsedAge == null || parsedAge !in 1..120 -> "Escribe una edad de 1 a 120 años."
+        phone.length != 10 -> "Escribe los 10 números de tu teléfono."
+        else -> null
+    }
+
     FormScaffold(
         title = "Agendar",
         titleColor = Color(0xFF6253F4),
@@ -54,7 +62,8 @@ fun AppointmentScreen(
             }
         },
         submitEnabled = isValid,
-        modifier = modifier
+        modifier = modifier,
+        validationMessage = validationMessage
     ) {
         FormField(label = "Nombre completo:", value = fullName, onValueChange = { fullName = it })
         Spacer(Modifier.height(20.dp))
@@ -64,21 +73,24 @@ fun AppointmentScreen(
             onValueChange = { newValue ->
                 curp = newValue.filter(Char::isLetterOrDigit).uppercase().take(18)
             },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+            helperText = "18 letras y números de tu CURP, sin espacios."
         )
         Spacer(Modifier.height(20.dp))
         FormField(
             label = "Edad:",
             value = age,
             onValueChange = { age = it.filter(Char::isDigit).take(3) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            helperText = "Edad en años cumplidos."
         )
         Spacer(Modifier.height(20.dp))
         FormField(
             label = "Teléfono:",
             value = phone,
             onValueChange = { phone = it.filter(Char::isDigit).take(10) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            helperText = "10 números, sin espacios."
         )
     }
 }
