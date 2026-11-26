@@ -40,8 +40,6 @@ fun SelectionScreen(
             .background(Color(0xFFF6F7FA))
             .safeDrawingPadding()
     ) {
-
-        // Componente existente de sonido
         OrientativeSound(
             soundEnabled = soundEnabled,
             onCheckedChange = onSoundChange,
@@ -59,10 +57,7 @@ fun SelectionScreen(
                     horizontal = 10.dp,
                     vertical = 70.dp
                 ),
-            horizontalArrangement = Arrangement.spacedBy(
-                12.dp,
-                Alignment.CenterHorizontally
-            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
@@ -77,7 +72,7 @@ fun SelectionScreen(
             }
         }
 
-        // Usa tus botones originales
+
         FooterActions(
             onBack = onBack,
             onCall = onCall,
@@ -102,7 +97,7 @@ fun FirstSelectionPreview() {
                 ),
                 SelectionOption(
                     text = "Recibir ayuda",
-                    icon = R.drawable.moneyicon,
+                    icon = R.drawable.receive_help,
                     color = Color(0xFFFF315B)
                 )
             ),

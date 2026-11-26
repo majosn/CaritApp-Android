@@ -1,5 +1,7 @@
 package org.caritaspuebla.app.navigation
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import org.caritaspuebla.app.ui.components.PrivacyNoticeDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -64,14 +66,21 @@ private object Routes {
     const val HEALTH_CATEGORIES = "categorias_salud"
     const val FOOD_CATEGORIES = "categorias_alimento"
 
+    const val PHYSICAL_CATEGORIES = "categorias_fisicas"
     const val MEDICAL_SERVICES = "servicios_medicos"
 
+    const val COLLABORATION_CATEGORIES = "categorias_colaboracion"
     const val COLLABORATION = "formulario_colaboracion"
     const val PANTRY_FORM = "formulario_despensa"
 
+    const val SPIRITUAL_FORM = "formulario_espiritual"
+
     const val LOCATION = "ubicaciones/{serviceId}"
     const val APPOINTMENT = "agendar/{serviceId}"
+    const val COMMUNITY_CATEGORIES = "categorias_comunidad"
 
+
+    const val STAYS_SCREEN = "pantalla_estancias"
     fun location(serviceId: String): String {
         return "ubicaciones/$serviceId"
     }
@@ -97,10 +106,18 @@ private object Choice {
     const val EMOTIONAL = "emotional"
     const val PHYSICAL = "physical"
     const val SPIRITUAL = "spiritual"
+    const val MEDICAL_CONSULTATIONS = "medical_consultations"
+    const val MEDICATION_BANK = "medication_bank"
 
     const val PANTRY = "pantry"
     const val DINING = "dining"
     const val HOT_MEALS = "hot_meals"
+
+    const val BAZAR = "bazar"
+    const val STAYS = "stays"
+
+    const val DONATIONS = "donations"
+    const val VOLUNTEERING = "volunteering"
 }
 
 // -----------------------------------------------------
@@ -121,6 +138,10 @@ private object ServiceId {
     const val SPECIALISTS = "specialists"
     const val REHABILITATION = "rehabilitation"
     const val STUDIES = "studies"
+    const val MEDICATION_BANK = "medication_bank"
+
+    const val BAZAR = "bazar"
+    const val STAYS = "stays"
 }
 
 // -----------------------------------------------------
@@ -158,14 +179,26 @@ private fun configFor(serviceId: String): ServiceConfig {
             Color(0xFF00C1CC)
         )
 
+        ServiceId.BAZAR -> ServiceConfig(
+            "Bazar",
+            Color(0xFF2FC653)
+        )
+
+        ServiceId.STAYS -> ServiceConfig(
+            "Estancias",
+            Color(0xFFFF315B)
+        )
+
         ServiceId.EMOTIONAL -> ServiceConfig(
             "Emocional",
-            Color(0xFF00C1CC)
+            Color(0xFF00C1CC),
+            "Contactar"
         )
 
         ServiceId.SPIRITUAL -> ServiceConfig(
             "Espiritual",
-            Color(0xFFD22BDC)
+            Color(0xFFD22BDC),
+            "Solicitar"
         )
 
         ServiceId.CONSULTATIONS -> ServiceConfig(
@@ -190,6 +223,11 @@ private fun configFor(serviceId: String): ServiceConfig {
             "Estudios",
             Color(0xFF6154F5),
             "Agendar"
+        )
+
+        ServiceId.MEDICATION_BANK -> ServiceConfig(
+            "Banco de medicamentos",
+            Color(0xFF6154F5)
         )
 
         else -> ServiceConfig(
@@ -342,6 +380,7 @@ fun AppNavigation() {
                 }
         ) {
 
+            var mostrarAvisoPrivacidad by rememberSaveable { mutableStateOf(true) }
             NavHost(
                 navController = navController,
                 startDestination = Routes.WELCOME
@@ -386,7 +425,7 @@ fun AppNavigation() {
 
                             SelectionOption(
                                 text = "Recibir ayuda",
-                                icon = R.drawable.moneyicon,
+                                icon = R.drawable.receive_help,
                                 color = Color(0xFFFF315B),
                                 id = Choice.RECEIVE_HELP
                             )
@@ -401,7 +440,7 @@ fun AppNavigation() {
 
                                 Choice.COLLABORATE -> {
                                     navController.navigate(
-                                        Routes.COLLABORATION
+                                        Routes.COLLABORATION_CATEGORIES
                                     )
                                 }
 
@@ -431,21 +470,21 @@ fun AppNavigation() {
 
                             SelectionOption(
                                 text = "Salud",
-                                icon = android.R.drawable.ic_menu_info_details,
+                                icon = R.drawable.health,
                                 color = Color(0xFFFF315B),
                                 id = Choice.HEALTH
                             ),
 
                             SelectionOption(
                                 text = "Alimento",
-                                icon = android.R.drawable.ic_menu_crop,
+                                icon = R.drawable.food,
                                 color = Color(0xFFFF891F),
                                 id = Choice.FOOD
                             ),
 
                             SelectionOption(
                                 text = "Comunidad y apoyo",
-                                icon = android.R.drawable.ic_menu_myplaces,
+                                icon = R.drawable.communityandsupport,
                                 color = Color(0xFF00C1CC),
                                 id = Choice.COMMUNITY
                             )
@@ -472,9 +511,13 @@ fun AppNavigation() {
 
                                 Choice.COMMUNITY -> {
                                     navController.navigate(
-                                        Routes.location(
-                                            ServiceId.COMMUNITY
-                                        )
+                                        Routes.COMMUNITY_CATEGORIES
+                                    )
+                                }
+
+                                Choice.BAZAR -> {
+                                    navController.navigate(
+                                        Routes.location(ServiceId.BAZAR)
                                     )
                                 }
                             }
@@ -484,6 +527,91 @@ fun AppNavigation() {
                         onCall = onCall
                     )
                 }
+
+
+                // ---------------------------------------------
+                // CATEGORÍAS DE COMUNIDAD Y APOYO
+                // ---------------------------------------------
+
+                composable(Routes.COMMUNITY_CATEGORIES) {
+
+                    NarracionPantalla(Guion.CATEGORIAS_COMUNIDAD)
+
+                    SelectionScreen(
+                        options = listOf(
+
+                            SelectionOption(
+                                text = "Estancias",
+                                icon = R.drawable.estancias,
+                                color = Color(0xFFFF315B),
+                                id = Choice.STAYS
+                            ),
+
+                            SelectionOption(
+                                text = "Bazar",
+                                icon = R.drawable.bazar,
+                                color = Color(0xFF2FC653),
+                                id = Choice.BAZAR
+                            )
+                        ),
+
+                        soundEnabled = soundEnabled,
+                        onSoundChange = onSoundChange,
+
+                        onOptionClick = { option ->
+
+                            when (option.id) {
+
+                                Choice.STAYS -> {
+                                    navController.navigate(
+                                        Routes.STAYS_SCREEN
+                                    )
+                                }
+
+                                Choice.BAZAR -> {
+                                    navController.navigate(
+                                        Routes.location(ServiceId.BAZAR)
+                                    )
+                                }
+                            }
+                        },
+
+                        onBack = onBack,
+                        onCall = onCall
+                    )
+                }
+
+
+                // ---------------------------------------------
+                // PANTALLA DE ESTANCIAS
+                // ---------------------------------------------
+
+                composable(Routes.STAYS_SCREEN) {
+
+                    NarracionPantalla(
+                        Guion.ESTANCIAS
+                    )
+
+                    val parroquiasVm: ParroquiasViewModel =
+                        viewModel()
+
+                    LaunchedEffect(Unit) {
+
+                        parroquiasVm.cargar(
+                            ServiceId.STAYS
+                        )
+                    }
+
+                    StaysScreen(
+                        estancias = parroquiasVm.ubicaciones,
+                        cargando = parroquiasVm.cargando,
+                        error = parroquiasVm.error,
+                        onBack = onBack,
+                        onCall = onCall
+                    )
+                }
+
+
 
                 // ---------------------------------------------
                 // CATEGORÍAS DE SALUD
@@ -498,21 +626,21 @@ fun AppNavigation() {
 
                             SelectionOption(
                                 text = "Emocional",
-                                icon = android.R.drawable.ic_menu_info_details,
+                                icon = R.drawable.emotional,
                                 color = Color(0xFF00C1CC),
                                 id = Choice.EMOTIONAL
                             ),
 
                             SelectionOption(
                                 text = "Física",
-                                icon = android.R.drawable.ic_menu_compass,
+                                icon = R.drawable.fisica,
                                 color = Color(0xFF6154F5),
                                 id = Choice.PHYSICAL
                             ),
 
                             SelectionOption(
                                 text = "Espiritual",
-                                icon = android.R.drawable.ic_menu_myplaces,
+                                icon = R.drawable.espiritual,
                                 color = Color(0xFFD22BDC),
                                 id = Choice.SPIRITUAL
                             )
@@ -535,7 +663,7 @@ fun AppNavigation() {
 
                                 Choice.PHYSICAL -> {
                                     navController.navigate(
-                                        Routes.MEDICAL_SERVICES
+                                        Routes.PHYSICAL_CATEGORIES
                                     )
                                 }
 
@@ -567,21 +695,21 @@ fun AppNavigation() {
 
                             SelectionOption(
                                 text = "Despensas",
-                                icon = android.R.drawable.ic_menu_agenda,
+                                icon = R.drawable.despensas,
                                 color = Color(0xFFFFCC00),
                                 id = Choice.PANTRY
                             ),
 
                             SelectionOption(
                                 text = "Comedor Palafox",
-                                icon = android.R.drawable.ic_menu_myplaces,
+                                icon = R.drawable.comedorpalafox,
                                 color = Color(0xFF2FC653),
                                 id = Choice.DINING
                             ),
 
                             SelectionOption(
                                 text = "Comidas calientes",
-                                icon = android.R.drawable.ic_menu_crop,
+                                icon = R.drawable.comidascalientes,
                                 color = Color(0xFFFF315B),
                                 id = Choice.HOT_MEALS
                             )
@@ -624,6 +752,62 @@ fun AppNavigation() {
                         onCall = onCall
                     )
                 }
+
+
+            // ---------------------------------------------
+            // CATEGORÍAS DE SALUD FÍSICA
+            // ---------------------------------------------
+
+                composable(Routes.PHYSICAL_CATEGORIES) {
+
+                    NarracionPantalla(Guion.CATEGORIAS_FISICAS)
+
+                    SelectionScreen(
+                        options = listOf(
+
+                            SelectionOption(
+                                text = "Consultas",
+                                icon = R.drawable.consultas,
+                                color = Color(0xFF00C1CC),
+                                id = Choice.MEDICAL_CONSULTATIONS
+                            ),
+
+                            SelectionOption(
+                                text = "Banco de medicamentos",
+                                icon = R.drawable.bancomedicamentos,
+                                color = Color(0xFF6154F5),
+                                id = Choice.MEDICATION_BANK
+                            )
+                        ),
+
+                        soundEnabled = soundEnabled,
+                        onSoundChange = onSoundChange,
+
+                        onOptionClick = { option ->
+
+                            when (option.id) {
+
+                                Choice.MEDICAL_CONSULTATIONS -> {
+                                    navController.navigate(
+                                        Routes.MEDICAL_SERVICES
+                                    )
+                                }
+
+                                Choice.MEDICATION_BANK -> {
+                                    navController.navigate(
+                                        Routes.location(
+                                            ServiceId.MEDICATION_BANK
+                                        )
+                                    )
+                                }
+                            }
+                        },
+
+                        onBack = onBack,
+                        onCall = onCall
+                    )
+                }
+
 
                 // ---------------------------------------------
                 // MENÚ DE LOS CUATRO SERVICIOS MÉDICOS
@@ -686,8 +870,15 @@ fun AppNavigation() {
                     val textoAlFiltrar = parroquiasVm.ubicaciones.firstOrNull()?.let {
                         Guion.primerLugar(it.nombre, it.direccion)
                     }
+
                     NarracionPantalla(
-                        texto = textoNarracion,
+                        texto = textoNarracion?.let {
+                            if (serviceId == ServiceId.SPIRITUAL) {
+                                "$it Toca Solicitar para pedir apoyo espiritual."
+                            } else {
+                                it
+                            }
+                        },
                         repetir = false,
                         textoSiCambia = textoAlFiltrar
                     )
@@ -701,9 +892,54 @@ fun AppNavigation() {
                         }
                     )
                     var mostrarDecanatos by remember { mutableStateOf(false) }
+                    var mostrarContactoEmocional by remember { mutableStateOf(false) }
 
                     // El botón inferior depende del servicio.
                     val onRequest: (() -> Unit)? = when (serviceId) {
+
+
+                        ServiceId.EMOTIONAL -> ({
+
+                            when {
+
+                                parroquiasVm.cargando -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Espera a que carguen los centros.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+
+                                parroquiasVm.error != null -> {
+                                    Toast.makeText(
+                                        context,
+                                        "No se pudieron cargar los centros.",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+
+                                parroquiasVm.ubicaciones.isEmpty() -> {
+                                    enviarSolicitud(
+                                        context = context,
+                                        parroquia = null,
+                                        whatsappGeneral = whatsappGeneral,
+                                        titulo = "Solicitud de información",
+                                        datos = "Hola, me gustaría recibir información sobre el servicio de apoyo psicológico."
+                                    )
+                                }
+
+                                else -> {
+                                    mostrarContactoEmocional = true
+                                }
+                            }
+                        })
+
+
+                        ServiceId.SPIRITUAL -> ({
+                            navController.navigate(
+                                Routes.SPIRITUAL_FORM
+                            )
+                        })
 
                         ServiceId.PANTRY -> ({
                             navController.navigate(
@@ -757,7 +993,95 @@ fun AppNavigation() {
                             onCerrar = { mostrarDecanatos = false }
                         )
                     }
+
+
+                    if (mostrarContactoEmocional) {
+
+                        SelectorParroquiaEnvio(
+                            parroquias = parroquiasVm.ubicaciones,
+
+                            onSeleccionar = { parroquia ->
+
+                                mostrarContactoEmocional = false
+
+                                enviarSolicitud(
+                                    context = context,
+                                    parroquia = parroquia,
+                                    whatsappGeneral = whatsappGeneral,
+                                    titulo = "Solicitud de información",
+                                    datos = "Hola, me gustaría recibir información sobre el servicio de apoyo psicológico."
+                                )
+                            },
+
+                            onCerrar = {
+                                mostrarContactoEmocional = false
+                            }
+                        )
+                    }
+
                 }
+
+
+                // ---------------------------------------------
+                // CATEGORÍAS DE COLABORACIÓN
+                // ---------------------------------------------
+
+                composable(Routes.COLLABORATION_CATEGORIES) {
+
+                    NarracionPantalla(
+                        Guion.CATEGORIAS_COLABORACION
+                    )
+
+                    SelectionScreen(
+                        options = listOf(
+
+                            SelectionOption(
+                                text = "Donaciones",
+                                icon = R.drawable.moneyicon,
+                                color = Color(0xFF1593F5),
+                                id = Choice.DONATIONS
+                            ),
+
+                            SelectionOption(
+                                text = "Voluntariado",
+                                icon = R.drawable.communityandsupport,
+                                color = Color(0xFF2FC653),
+                                id = Choice.VOLUNTEERING
+                            )
+                        ),
+
+                        soundEnabled = soundEnabled,
+                        onSoundChange = onSoundChange,
+
+                        onOptionClick = { option ->
+
+                            when (option.id) {
+
+                                Choice.DONATIONS -> {
+
+                                    navController.navigate(
+                                        Routes.COLLABORATION
+                                    )
+                                }
+
+                                Choice.VOLUNTEERING -> {
+
+                                    enviarSolicitud(
+                                        context = context,
+                                        parroquia = null,
+                                        whatsappGeneral = whatsappGeneral,
+                                        titulo = "Solicitud de voluntariado",
+                                        datos = "Hola, me gustaría recibir información sobre cómo participar como voluntario en Cáritas Puebla."
+                                    )
+                                }
+                            }
+                        },
+
+                        onBack = onBack,
+                        onCall = onCall
+                    )
+                }
+
 
                 // ---------------------------------------------
                 // FORMULARIO DE COLABORACIONES
@@ -787,6 +1111,85 @@ fun AppNavigation() {
                         }
                     )
                 }
+
+
+            // ---------------------------------------------
+            // FORMULARIO DE APOYO ESPIRITUAL
+            // ---------------------------------------------
+
+                composable(Routes.SPIRITUAL_FORM) { entry ->
+
+                    NarracionPantalla(
+                        Guion.SOLICITAR_ESPIRITUAL,
+                        repetir = false
+                    )
+
+                    val parroquias = parroquiasDeUbicacion(
+                        navController,
+                        entry
+                    )
+
+                    var datosPendientes by remember {
+                        mutableStateOf<String?>(null)
+                    }
+
+                    val titulo = "Solicitud de apoyo espiritual"
+
+                    SpiritualFormScreen(
+                        onBack = onBack,
+                        onCall = onCall,
+
+                        onSubmit = { request ->
+
+                            val datos = listOf(
+                                "Nombre: ${request.fullName}",
+                                "Teléfono: ${request.phone}",
+                                "Tipo de apoyo: ${request.supportType}"
+                            ).joinToString("\n")
+
+                            if (parroquias.isEmpty()) {
+
+                                enviarSolicitud(
+                                    context = context,
+                                    parroquia = null,
+                                    whatsappGeneral = whatsappGeneral,
+                                    titulo = titulo,
+                                    datos = datos
+                                )
+
+                            } else {
+                                datosPendientes = datos
+                            }
+                        }
+                    )
+
+                    datosPendientes?.let { datos ->
+
+                        SelectorParroquiaEnvio(
+                            parroquias = parroquias,
+
+                            onSeleccionar = { parroquia ->
+
+                                datosPendientes = null
+
+                                enviarSolicitud(
+                                    context = context,
+                                    parroquia = parroquia,
+                                    whatsappGeneral = whatsappGeneral,
+                                    titulo = titulo,
+                                    datos = datos
+                                )
+                            },
+
+                            onCerrar = {
+                                datosPendientes = null
+                            }
+                        )
+                    }
+                }
+
+
+
 
                 // ---------------------------------------------
                 // FORMULARIO DE DESPENSAS
@@ -890,6 +1293,14 @@ fun AppNavigation() {
                         )
                     }
                 }
+            }
+            if (mostrarAvisoPrivacidad) {
+
+                PrivacyNoticeDialog(
+                    onClose = {
+                        mostrarAvisoPrivacidad = false
+                    }
+                )
             }
         }
     }
