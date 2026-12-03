@@ -24,6 +24,13 @@ import org.caritaspuebla.app.R
 import org.caritaspuebla.app.ui.screens.*
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.caritaspuebla.app.ui.viewmodel.ParroquiasViewModel
 import org.caritaspuebla.app.ui.components.rememberPedirUbicacion
@@ -342,17 +349,101 @@ fun AppNavigation() {
         soundEnabled = it
     }
 
-    // Contactos generales de Cáritas (se leen de Supabase)
+    // Contactos generales de Cáritas: caché en memoria y recuperación al necesitarlos.
     var telefonoGeneral by remember { mutableStateOf<String?>(null) }
     var whatsappGeneral by remember { mutableStateOf<String?>(null) }
+    val repoContacto = remember { ContactoRepository() }
+    val scopeContacto = rememberCoroutineScope()
+    val mutexTelefono = remember { Mutex() }
+    val mutexWhatsApp = remember { Mutex() }
+    var consultandoContacto by remember { mutableStateOf(false) }
+
+    fun contactoEnMemoria(clave: String): String? =
+        if (clave == "telefono_general") telefonoGeneral else whatsappGeneral
+
+    suspend fun obtenerContactoGeneral(clave: String): String? {
+        val mutex = if (clave == "telefono_general") mutexTelefono else mutexWhatsApp
+        return withTimeoutOrNull(8_000L) {
+            mutex.withLock {
+                contactoEnMemoria(clave)?.takeIf { it.isNotBlank() }?.let {
+                    return@withLock it
+                }
+
+                val numero = try {
+                    repoContacto.obtener(clave)?.trim()?.takeIf { it.isNotBlank() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+
+                if (clave == "telefono_general") {
+                    telefonoGeneral = numero
+                } else {
+                    whatsappGeneral = numero
+                }
+                numero
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
-        val repo = ContactoRepository()
-        telefonoGeneral = runCatching { repo.obtener("telefono_general") }.getOrNull()
-        whatsappGeneral = runCatching { repo.obtener("whatsapp_general") }.getOrNull()
+        // Ambas consultas son independientes.
+        launch { obtenerContactoGeneral("telefono_general") }
+        launch { obtenerContactoGeneral("whatsapp_general") }
+    }
+
+    fun conContactoGeneral(clave: String, accion: (String) -> Unit) {
+        if (consultandoContacto) {
+            Toast.makeText(context, "Espera un momento, estamos buscando el contacto.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        contactoEnMemoria(clave)?.takeIf { it.isNotBlank() }?.let {
+            accion(it)
+            return
+        }
+
+        val origen = navController.currentBackStackEntry
+        consultandoContacto = true
+        Toast.makeText(context, "Buscando el contacto de Cáritas…", Toast.LENGTH_SHORT).show()
+
+        scopeContacto.launch {
+            try {
+                val numero = obtenerContactoGeneral(clave)
+                // No abrir otra aplicación si el usuario abandonó la pantalla o la app.
+                if (origen == null || navController.currentBackStackEntry !== origen ||
+                    origen.lifecycle.currentState != Lifecycle.State.RESUMED
+                ) return@launch
+
+                if (numero.isNullOrBlank()) {
+                    Toast.makeText(
+                        context,
+                        "No se pudo obtener el contacto de Cáritas. Revisa tu Internet y vuelve a intentarlo.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    accion(numero)
+                }
+            } finally {
+                consultandoContacto = false
+            }
+        }
+    }
+
+    fun enviarSolicitudConContacto(parroquia: Ubicacion?, titulo: String, datos: String) {
+        // Si la parroquia ya tiene un WhatsApp, no hace falta consultar Supabase.
+        if (!parroquia?.whatsapp.isNullOrBlank()) {
+            enviarSolicitud(context, parroquia, null, titulo, datos)
+        } else {
+            conContactoGeneral("whatsapp_general") { numero ->
+                enviarSolicitud(context, parroquia, numero, titulo, datos)
+            }
+        }
     }
 
     val onCall: () -> Unit = {
-        openDialer(context, telefonoGeneral)
+        conContactoGeneral("telefono_general") { numero -> openDialer(context, numero) }
     }
 
     val onBack: () -> Unit = {
@@ -396,6 +487,7 @@ fun AppNavigation() {
                     WelcomeScreen(
                         soundEnabled = soundEnabled,
                         onSoundChange = onSoundChange,
+                        onPrivacyClick = { mostrarAvisoPrivacidad = true },
                         onStart = {
                             navController.navigate(
                                 Routes.INITIAL_SELECTION
@@ -919,10 +1011,8 @@ fun AppNavigation() {
                                 }
 
                                 parroquiasVm.ubicaciones.isEmpty() -> {
-                                    enviarSolicitud(
-                                        context = context,
+                                    enviarSolicitudConContacto(
                                         parroquia = null,
-                                        whatsappGeneral = whatsappGeneral,
                                         titulo = "Solicitud de información",
                                         datos = "Hola, me gustaría recibir información sobre el servicio de apoyo psicológico."
                                     )
@@ -1005,10 +1095,8 @@ fun AppNavigation() {
 
                                 mostrarContactoEmocional = false
 
-                                enviarSolicitud(
-                                    context = context,
+                                enviarSolicitudConContacto(
                                     parroquia = parroquia,
-                                    whatsappGeneral = whatsappGeneral,
                                     titulo = "Solicitud de información",
                                     datos = "Hola, me gustaría recibir información sobre el servicio de apoyo psicológico."
                                 )
@@ -1067,10 +1155,8 @@ fun AppNavigation() {
 
                                 Choice.VOLUNTEERING -> {
 
-                                    enviarSolicitud(
-                                        context = context,
+                                    enviarSolicitudConContacto(
                                         parroquia = null,
-                                        whatsappGeneral = whatsappGeneral,
                                         titulo = "Solicitud de voluntariado",
                                         datos = "Hola, me gustaría recibir información sobre cómo participar como voluntario en Cáritas Puebla."
                                     )
@@ -1102,10 +1188,8 @@ fun AppNavigation() {
                                 "Cantidad: ${request.quantity}"
                             ).joinToString("\n")
 
-                            enviarSolicitud(
-                                context = context,
+                            enviarSolicitudConContacto(
                                 parroquia = null,
-                                whatsappGeneral = whatsappGeneral,
                                 titulo = "Quiero colaborar",
                                 datos = datos
                             )
@@ -1150,10 +1234,8 @@ fun AppNavigation() {
 
                             if (parroquias.isEmpty()) {
 
-                                enviarSolicitud(
-                                    context = context,
+                                enviarSolicitudConContacto(
                                     parroquia = null,
-                                    whatsappGeneral = whatsappGeneral,
                                     titulo = titulo,
                                     datos = datos
                                 )
@@ -1173,10 +1255,8 @@ fun AppNavigation() {
 
                                 datosPendientes = null
 
-                                enviarSolicitud(
-                                    context = context,
+                                enviarSolicitudConContacto(
                                     parroquia = parroquia,
-                                    whatsappGeneral = whatsappGeneral,
                                     titulo = titulo,
                                     datos = datos
                                 )
@@ -1216,7 +1296,7 @@ fun AppNavigation() {
                             ).joinToString("\n")
 
                             if (parroquias.isEmpty()) {
-                                enviarSolicitud(context, null, whatsappGeneral, "Solicitud de despensa", datos)
+                                enviarSolicitudConContacto(null, "Solicitud de despensa", datos)
                             } else {
                                 datosPendientes = datos
                             }
@@ -1228,7 +1308,7 @@ fun AppNavigation() {
                             parroquias = parroquias,
                             onSeleccionar = { parroquia ->
                                 datosPendientes = null
-                                enviarSolicitud(context, parroquia, whatsappGeneral, "Solicitud de despensa", datos)
+                                enviarSolicitudConContacto(parroquia, "Solicitud de despensa", datos)
                             },
                             onCerrar = { datosPendientes = null }
                         )
@@ -1276,7 +1356,7 @@ fun AppNavigation() {
                             ).joinToString("\n")
 
                             if (parroquias.isEmpty()) {
-                                enviarSolicitud(context, null, whatsappGeneral, titulo, datos)
+                                enviarSolicitudConContacto(null, titulo, datos)
                             } else {
                                 datosPendientes = datos
                             }
@@ -1288,7 +1368,7 @@ fun AppNavigation() {
                             parroquias = parroquias,
                             onSeleccionar = { parroquia ->
                                 datosPendientes = null
-                                enviarSolicitud(context, parroquia, whatsappGeneral, titulo, datos)
+                                enviarSolicitudConContacto(parroquia, titulo, datos)
                             },
                             onCerrar = { datosPendientes = null }
                         )

@@ -1,18 +1,22 @@
 
 package org.caritaspuebla.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -28,6 +32,7 @@ fun WelcomeScreen(
     soundEnabled: Boolean,
     onSoundChange: (Boolean) -> Unit,
     onStart: () -> Unit,
+    onPrivacyClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -100,9 +105,30 @@ fun WelcomeScreen(
             contentDescription = "Mascota de Cáritas",
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 50.dp)
+                .padding(bottom = 56.dp)
                 .size(200.dp)
         )
+
+        OutlinedButton(
+            onClick = onPrivacyClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFF384EA2)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color.White,
+                contentColor = Color(0xFF384EA2)
+            ),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "Aviso de privacidad",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -113,7 +139,8 @@ private fun WelcomePreview() {
         WelcomeScreen(
             soundEnabled = true,
             onSoundChange = {},
-            onStart = {}
+            onStart = {},
+            onPrivacyClick = {}
         )
     }
 }

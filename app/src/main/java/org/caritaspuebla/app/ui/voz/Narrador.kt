@@ -12,6 +12,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import java.util.Locale
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +33,23 @@ class Narrador(context: Context) : TextToSpeech.OnInitListener {
     private var listo = false
     private var pendiente: Pair<String, Any>? = null
     private var pantallaActual: Any? = null
+    private var cerrado = false
+
+    var enPrimerPlano by mutableStateOf(false)
+        private set
+
+    fun actualizarPrimerPlano(activo: Boolean) {
+        if (cerrado) return
+        enPrimerPlano = activo
+        if (!activo) {
+            pendiente = null
+            pantallaActual = null
+            if (listo) tts.stop()
+        }
+    }
 
     override fun onInit(status: Int) {
-        if (status != TextToSpeech.SUCCESS) return
+        if (cerrado || status != TextToSpeech.SUCCESS) return
 
         val resultado = tts.setLanguage(Locale.forLanguageTag("es-MX"))
         if (resultado == TextToSpeech.LANG_MISSING_DATA ||
@@ -48,6 +65,7 @@ class Narrador(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun hablar(texto: String, pantalla: Any) {
+        if (!enPrimerPlano || cerrado) return
         pantallaActual = pantalla
         if (!listo) {
             pendiente = texto to pantalla
@@ -65,6 +83,11 @@ class Narrador(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun cerrar() {
+        cerrado = true
+        enPrimerPlano = false
+        pendiente = null
+        pantallaActual = null
+        listo = false
         tts.stop()
         tts.shutdown()
     }
@@ -74,7 +97,26 @@ class Narrador(context: Context) : TextToSpeech.OnInitListener {
 fun rememberNarrador(): Narrador {
     val context = LocalContext.current
     val narrador = remember { Narrador(context) }
-    DisposableEffect(Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    DisposableEffect(narrador, lifecycle) {
+        val observador = LifecycleEventObserver { _, evento ->
+            when (evento) {
+                Lifecycle.Event.ON_RESUME -> narrador.actualizarPrimerPlano(true)
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP,
+                Lifecycle.Event.ON_DESTROY -> narrador.actualizarPrimerPlano(false)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observador)
+        narrador.actualizarPrimerPlano(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        onDispose {
+            lifecycle.removeObserver(observador)
+            narrador.actualizarPrimerPlano(false)
+        }
+    }
+    DisposableEffect(narrador) {
         onDispose { narrador.cerrar() }
     }
     return narrador
@@ -121,7 +163,7 @@ fun NarracionPantalla(
     var yaNarrado by rememberSaveable { mutableStateOf(false) }
     var ultimoTexto by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val habilitado = estado.activo && texto != null && !lectorDePantallaActivo(context)
+    val habilitado = estado.activo && narrador.enPrimerPlano && texto != null && !lectorDePantallaActivo(context)
     var repeticiones by remember(texto) { mutableIntStateOf(0) }
 
     // Primera vez: texto completo. Después: solo si cambió el contenido.
